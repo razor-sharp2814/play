@@ -719,6 +719,10 @@ async function play(page) {
       Object.defineProperty(navigator, 'vibrate', { value: p => { window.__buzz = String(p); return true; }, configurable: true });
       AudioContext.prototype.createOscillator = function () { window.__notes++; return make.call(this); };
     });
+    // the square before: rub it out, cross it, rub that out, then fill it again
+    for (const k of ['ArrowLeft', ' ', 'x', 'x', ' ', 'ArrowRight']) await page.keyboard.press(k);
+    check(await page.evaluate(() => window.__buzz) === undefined, "placing a square or cross doesn't buzz");
+    await page.evaluate(() => { window.__notes = 0; });
     await solveIt(heart, 2);
     check((await kept()).heart.solved && await page.locator('#name').innerText().then(t => t.startsWith('Heart')), 'solving it shows the picture and its name');
     await page.waitForTimeout(100);

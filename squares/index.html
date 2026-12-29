@@ -394,20 +394,20 @@
   }
 
   // ---------- Vibration: just enough to feel ----------
+  // Only for a wrong square and for finishing, not for every square placed.
   // In ms. Phones don't let a web page choose how strong a buzz is, only how
   // long, so shorter is softer. A list is buzz, pause, buzz...
-  const BUZZ = { mark: 8, wrong: [10, 60, 10], solved: [12, 90, 12] };
+  const BUZZ = { wrong: [10, 60, 10], solved: [12, 90, 12] };
   const buzz = pattern => { if (navigator.vibrate) try { navigator.vibrate(pattern); } catch (_) {} };
 
   // ---------- Sound: quiet and soft ----------
   document.addEventListener('pointerdown', () => { if (sound) ensureAudio(); keepAwake(); }, true);   // devices only allow sound after a tap
   const note = (f, start, len, vol, to = f) => { if (sound && audio) tone('sine', f, to, start, len, vol); };
   // Placing a square: a tiny tap, a little lower for a cross. Rubbing out is
-  // quieter still, with no buzz.
+  // quieter still.
   function tick(value) {
     const f = value === 1 ? 420 : value === 2 ? 320 : 240;
     note(f, 0, 0.035, value ? 0.035 : 0.02, f * 0.7);
-    if (value) buzz(BUZZ.mark);
   }
   // for finishing with the celebration switched off
   const chime = () => [392, 494, 587, 784].forEach((f, i) => note(f, 0.1 + i * 0.14, 0.7, 0.06));

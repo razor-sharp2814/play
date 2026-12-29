@@ -54,7 +54,7 @@ Picture puzzles, also called nonograms. The numbers say how many squares in each
 - Filling a square that should be empty doesn't fill it: the board gives a little shake (unless the device is set to reduce motion) and the square gets a red cross, which stays.
 - A number fades on its own once its block is closed off (by crosses or the edge) and it's clear which number it is.
 - Solve a puzzle and its name appears, with a little confetti and a quiet fanfare. It can be switched off in the settings, and so can the sounds.
-- Placing a square or cross makes a tiny tap and, on phones that can, a tiny buzz.
+- Placing a square or cross makes a tiny tap. Phones that can also buzz gently for a wrong square, and when a puzzle is finished.
 - Puzzles are saved on the device as you go, so you can stop halfway through.
 
 The puzzles are drawn as letters in `squares/puzzles.js`, which explains how to add one.
