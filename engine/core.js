@@ -18,12 +18,62 @@ export function startGame() {
 // typed into as normal.
 const unlocked = ev => ev.target instanceof Element && !!ev.target.closest('[data-unlocked]');
 export function lockDown() {
-  const block = ev => { if (!unlocked(ev)) ev.preventDefault(); };
+  const block = ev => {
+    if (ev.key === 'Escape' && screens.length) return;   // goes back (see onBack below)
+    if (!unlocked(ev)) ev.preventDefault();
+  };
   ['contextmenu', 'dragstart', 'selectstart', 'gesturestart'].forEach(e => document.addEventListener(e, block));
   document.addEventListener('touchmove', block, { passive: false });
   document.addEventListener('keydown', block);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
 }
+
+// Going back: Android's back swipe or button (and Escape on a keyboard) goes
+// back one screen, rather than leaving the game. The settings do this by
+// themselves (engine/settings.js). A game with screens of its own calls onBack
+// each time it opens one, saying how to go back from it:
+//
+//   const left = onBack(showList);   // Back now runs showList()
+//   left();                          // the screen's been left another way
+//
+// It's fine for showList to call left() itself. The last screen opened is the
+// first to go back from, and with none open, Back leaves the game as normal.
+//
+// This uses the browser's CloseWatcher, made for exactly this (Chrome 126 and
+// later). Browsers without it still get Escape. Only one is ever waiting, for
+// whichever screen is on top, as browsers can close several made at once
+// together.
+const screens = [];
+let watcher = null;
+export function onBack(goBack) {
+  const screen = { goBack };
+  screens.push(screen);
+  watchForBack();
+  return () => {
+    const i = screens.indexOf(screen);
+    if (i < 0) return;
+    screens.splice(i, 1);
+    watchForBack();
+  };
+}
+function watchForBack() {
+  if (!screens.length) { if (watcher) watcher.destroy(); watcher = null; return; }
+  if (watcher || !('CloseWatcher' in window)) return;
+  try {
+    watcher = new CloseWatcher();
+    watcher.onclose = () => { watcher = null; back(); };
+  } catch (_) { watcher = null; }
+}
+function back() {
+  const screen = screens.pop();
+  // finish any typing first, so it's kept
+  if (screen && document.activeElement) document.activeElement.blur();
+  if (screen) screen.goBack();
+  watchForBack();
+}
+document.addEventListener('keydown', ev => {
+  if (ev.key === 'Escape' && !watcher && screens.length) { ev.preventDefault(); back(); }
+}, true);
 
 // Keep the screen awake while playing (if the device allows it). Call on a tap.
 let wakeLock = null;

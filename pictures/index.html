@@ -261,7 +261,7 @@
 </div>
 
 <script type="module">
-  import { startGame, keepAwake } from '../engine/core.js';
+  import { startGame, keepAwake, onBack } from '../engine/core.js';
   import { audio, ensureAudio, tone, vary } from '../engine/audio.js';
   import { createTapGuard } from '../engine/taps.js';
   import { createSettings } from '../engine/settings.js';
@@ -402,7 +402,7 @@
     try {
       albums = await albumsWithPictures();
     } catch (_) { albums = []; }
-    if (!albums.length) { current = null; forgetLinks(new Set()); return show('empty'); }
+    if (!albums.length) { current = null; forgetLinks(new Set()); if (leftAlbum) { leftAlbum(); leftAlbum = null; } return show('empty'); }
     if (albums.length === 1) return openAlbum(albums[0], current && current.id === albums[0].id ? index : 0);
     if (current) {
       const same = albums.find(a => a.id === current.id);
@@ -412,7 +412,9 @@
   }
 
   // ---------- Choosing an album ----------
+  let leftAlbum = null;   // set while an album is open that Back can leave
   function showAlbums() {
+    if (leftAlbum) { leftAlbum(); leftAlbum = null; }
     current = null;
     show('albums');
     const grid = $('albums');
@@ -494,6 +496,9 @@
     current = album;
     index = Math.min(at, album.ids.length - 1);
     show('viewer');
+    // with a choice of albums, Back goes to them
+    if (leftAlbum) { leftAlbum(); leftAlbum = null; }
+    if (albums.length > 1) leftAlbum = onBack(showAlbums);
     $('home').hidden = albums.length < 2;
     $('prev').hidden = $('next').hidden = album.ids.length < 2;
     track.classList.remove('moving');
@@ -572,7 +577,6 @@
     if ($('viewer').hidden) return;
     if (ev.key === 'ArrowRight' || ev.key === ' ') go(1);
     else if (ev.key === 'ArrowLeft') go(-1);
-    else if (ev.key === 'Escape' && albums.length > 1) showAlbums();
   });
 
   // The arrows, with a mouse
@@ -601,7 +605,7 @@
   const settings = createSettings({
     title: 'Pictures',
     onOpen: body => showAlbumList(body),
-    onClose: refresh,
+    onClose() { leaveEditor(); refresh(); },
   });
 
   // Little helpers for building the settings
@@ -632,7 +636,12 @@
     return b;
   }
 
+  // Back goes from an album's settings to the list of albums
+  let leftEditor = null;
+  function leaveEditor() { if (leftEditor) leftEditor(); leftEditor = null; }
+
   async function showAlbumList(body) {
+    leaveEditor();
     if (!db) {
       body.replaceChildren(el('p', { className: 'gs-note', textContent: "This browser won't let the game keep pictures. If it's a private or incognito window, open the game in a normal one." }));
       return;
@@ -673,6 +682,7 @@
   async function showAlbum(body, albumId, isNew = false) {
     const album = await request(store('albums').get(albumId));
     if (!album) return showAlbumList(body);
+    if (!leftEditor && settings.isOpen) leftEditor = onBack(() => showAlbumList(body));
     const ids = await photoIds(albumId);
     const picked = new Set();
     const urls = [];

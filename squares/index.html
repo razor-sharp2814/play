@@ -131,7 +131,7 @@
     color-scheme: light;
     --page: #faf5ff; --dots: #e9d5ff; --card: #ffffff; --edge: #d3cadf;
     --text: #27272a; --soft: #5b5666;
-    --line: #ddd6e6; --line-5: #8d8499;      /* thin lines, and one every 5 squares */
+    --line: #ddd6e6; --line-5: #b8aec6; --rim: #8d8499;   /* thin lines, one every 5 squares, and round the outside */
     --fill: #3a3642; --cross: #938b9f; --done: #8a8295; --guide: #f1e8fb;
     --accent: #7e3fc4; --on-accent: #ffffff;
     --danger: #b3261e;
@@ -141,7 +141,7 @@
     color-scheme: dark;
     --page: #17161c; --dots: #25232d; --card: #211f29; --edge: #3b3747;
     --text: #d5d0df; --soft: #a39db1;
-    --line: #34313f; --line-5: #686177;
+    --line: #34313f; --line-5: #4d485b; --rim: #686177;
     --fill: #a897cf; --cross: #7c758d; --done: #77708a; --guide: #2b2836;
     --accent: #6cc3a0; --on-accent: #14201b;
     --danger: #e58a84;
@@ -307,7 +307,7 @@
 <script type="module">
   // The engine does the shared work (see engine/). There's no counter: the
   // engine's party is for solving a puzzle.
-  import { startGame, keepAwake, fitCanvas } from '../engine/core.js';
+  import { startGame, keepAwake, fitCanvas, onBack } from '../engine/core.js';
   import { audio, ensureAudio, tone } from '../engine/audio.js';
   import { createParty } from '../engine/party.js';
   import { createSettings } from '../engine/settings.js';
@@ -356,7 +356,7 @@
     const root = document.documentElement, now = lookNow();
     root.dataset.look = now;
     const css = getComputedStyle(root);
-    colours = Object.fromEntries(['page', 'card', 'text', 'line', 'line-5', 'fill', 'cross', 'done', 'guide', 'accent', 'danger', 'art-r', 'art-g', 'art-b']
+    colours = Object.fromEntries(['page', 'card', 'text', 'line', 'line-5', 'rim', 'fill', 'cross', 'done', 'guide', 'accent', 'danger', 'art-r', 'art-g', 'art-b']
       .map(n => [n, css.getPropertyValue(`--${n}`).trim()]));
     root.style.background = colours.page;
     document.querySelector('meta[name="theme-color"]').content = colours.page;
@@ -393,10 +393,22 @@
     toastTimer = setTimeout(() => $('toast').classList.remove('on'), 2200);
   }
 
+  // ---------- Vibration: just enough to feel ----------
+  // In ms. Phones don't let a web page choose how strong a buzz is, only how
+  // long, so shorter is softer. A list is buzz, pause, buzz...
+  const BUZZ = { mark: 8, wrong: [10, 60, 10], solved: [12, 90, 12] };
+  const buzz = pattern => { if (navigator.vibrate) try { navigator.vibrate(pattern); } catch (_) {} };
+
   // ---------- Sound: quiet and soft ----------
   document.addEventListener('pointerdown', () => { if (sound) ensureAudio(); keepAwake(); }, true);   // devices only allow sound after a tap
-  const note = (f, start, len, vol) => { if (sound && audio) tone('sine', f, f, start, len, vol); };
-  const tick = value => note(value === 1 ? 440 : value === 2 ? 330 : 262, 0, 0.07, 0.05);
+  const note = (f, start, len, vol, to = f) => { if (sound && audio) tone('sine', f, to, start, len, vol); };
+  // Placing a square: a tiny tap, a little lower for a cross. Rubbing out is
+  // quieter still, with no buzz.
+  function tick(value) {
+    const f = value === 1 ? 420 : value === 2 ? 320 : 240;
+    note(f, 0, 0.035, value ? 0.035 : 0.02, f * 0.7);
+    if (value) buzz(BUZZ.mark);
+  }
   // for finishing with the celebration switched off
   const chime = () => [392, 494, 587, 784].forEach((f, i) => note(f, 0.1 + i * 0.14, 0.7, 0.06));
 
@@ -461,36 +473,36 @@
   }
 
   // ---------- Celebrating, when a puzzle is solved ----------
-  // The engine's party, with the confetti and fanfare from Buttons. In the
-  // dark, the confetti is softer and there's no flash.
+  // The engine's party, toned down: a few small puffs of confetti, a quiet
+  // fanfare and no flash. In the dark, the confetti is softer too.
   const LENGTH = 3;   // seconds
   const isDark = () => lookNow() === 'dark';
   let confetti = [], nextBurst = 0;
   const SHAPES = ['circle', 'star', 'square'];
   function burst(x, y) {
-    for (let i = 0; i < 26; i++) {
-      const a = Math.random() * Math.PI * 2, s = 3 + Math.random() * 9;
-      confetti.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 3, r: 6 + Math.random() * 10, life: 1,
+    for (let i = 0; i < 12; i++) {
+      const a = Math.random() * Math.PI * 2, s = 2 + Math.random() * 5;
+      confetti.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 2, r: 4 + Math.random() * 5, life: 1,
         hue: Math.floor(Math.random() * 360), shape: SHAPES[Math.floor(Math.random() * SHAPES.length)],
         rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3 });
     }
   }
   const party = createParty({
     goal: null, length: LENGTH,
-    fanfareVolume: () => (sound ? 0.16 : 0),
+    fanfareVolume: () => (sound ? 0.09 : 0), vibrate: BUZZ.solved,
     heading: 'Finishing a puzzle', label: 'Celebrate', about: 'Confetti and music when a picture is complete',
     // the name goes just below the buttons along the top, never under them
     text: { words: () => (puzzle ? `${puzzle.name}!` : 'Complete!'),
-      top: () => Math.max(...['top', 'look'].map(id => $(id).getBoundingClientRect().bottom)) + 8, fill: () => colours.accent, stroke: () => colours.page, flash: () => (isDark() ? '' : '255,255,255') },
+      top: () => Math.max(...['top', 'look'].map(id => $(id).getBoundingClientRect().bottom)) + 8, fill: () => colours.accent, stroke: () => colours.page, flash: '' },
     onStart() {
-      nextBurst = 0;
-      for (let i = 0; i < 6; i++) burst(innerWidth * (0.1 + Math.random() * 0.8), innerHeight * (0.1 + Math.random() * 0.5));
+      nextBurst = 0.5;
+      for (const x of [0.2, 0.5, 0.8]) burst(innerWidth * x, innerHeight * (0.3 + Math.random() * 0.2));
     },
     onUpdate(dt, t) {
       nextBurst -= dt;
-      if (t < LENGTH - 0.6 && nextBurst <= 0) {
-        burst(innerWidth * (0.05 + Math.random() * 0.9), innerHeight * (0.05 + Math.random() * 0.7));
-        nextBurst = 0.13;
+      if (t < LENGTH / 2 && nextBurst <= 0) {
+        burst(innerWidth * (0.1 + Math.random() * 0.8), innerHeight * (0.2 + Math.random() * 0.3));
+        nextBurst = 0.5;
       }
     },
   });
@@ -498,7 +510,7 @@
   function drawConfetti(dt) {
     const step = dt * 60;   // speeds are per frame, at 60 frames a second
     confetti = confetti.filter(c => {
-      c.vy += 0.35 * step; c.x += c.vx * step; c.y += c.vy * step; c.rot += c.vr * step; c.life -= 0.016 * step;
+      c.vy += 0.22 * step; c.x += c.vx * step; c.y += c.vy * step; c.rot += c.vr * step; c.life -= 0.016 * step;
       return c.life > 0 && c.y < innerHeight + 40;
     });
     for (const c of confetti) {
@@ -533,7 +545,9 @@
   // The puzzle that's open, so the game comes back to it after updating itself
   const remember = id => { try { id ? sessionStorage.setItem('squares:open', id) : sessionStorage.removeItem('squares:open'); } catch (_) {} };
 
+  let leftPuzzle = null;   // set while a puzzle is open (Back goes to the list)
   function openPuzzle(p, startAgain = false) {
+    if (!leftPuzzle) leftPuzzle = onBack(showList);
     stopCelebrating();
     puzzle = p;
     tab = GROUPS.indexOf(groupOf(p)); save('tab', tab);
@@ -550,6 +564,7 @@
     $('board').focus({ preventScroll: true });
   }
   function showList() {
+    if (leftPuzzle) { leftPuzzle(); leftPuzzle = null; }
     stopCelebrating();
     puzzle = null; stroke = null;
     remember(null);
@@ -643,7 +658,7 @@
   function paint(x, y) {
     const i = y * puzzle.w + x;
     if (marks[i] !== stroke.from) return;
-    if (stroke.to === 1 && !puzzle.answer[i]) return wrong(i);
+    if (stroke.to === 1 && !puzzle.answer[i]) { stroke.wrong.push(i); return wrong(i); }
     change(stroke.step, i, stroke.to);
     tick(stroke.to);
   }
@@ -652,8 +667,8 @@
   // undone), as it's now known to be empty.
   function wrong(i) {
     marks[i] = 3;
-    note(150, 0, 0.18, 0.07);
-    if (navigator.vibrate) try { navigator.vibrate(40); } catch (_) {}
+    note(170, 0, 0.09, 0.05, 120);
+    buzz(BUZZ.wrong);
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
       board.classList.remove('shake');
       void board.offsetWidth;   // so the shake starts again
@@ -669,7 +684,7 @@
     try { board.setPointerCapture(ev.pointerId); } catch (_) {}
     const from = marks[sq.y * puzzle.w + sq.x];
     if (from === 3) return;                           // the game's own crosses stay
-    stroke = { id: ev.pointerId, start: sq, last: sq, along: null, from, to: from ? 0 : ev.button === 2 ? 2 : tool, step: [] };
+    stroke = { id: ev.pointerId, start: sq, last: sq, along: null, from, to: from ? 0 : ev.button === 2 ? 2 : tool, step: [], wrong: [] };
     byKeyboard = false;
     at = sq;
     paint(sq.x, sq.y);
@@ -709,17 +724,23 @@
     finishStep(step);
   };
   board.addEventListener('pointerup', endStroke);
-  board.addEventListener('pointercancel', endStroke);
+  // The device took the finger over, e.g. for Android's back swipe starting on
+  // the board, so nothing it touched on the way counts
+  board.addEventListener('pointercancel', ev => {
+    if (!stroke || ev.pointerId !== stroke.id) return;
+    stroke.step.forEach(([i, was]) => { marks[i] = was; });
+    stroke.wrong.forEach(i => { marks[i] = 0; });
+    stroke = null; at = null;
+    redraw();
+  });
   board.addEventListener('pointerleave', () => { if (!stroke && !byKeyboard && at) { at = null; redraw(); } });
   board.addEventListener('contextmenu', ev => ev.preventDefault());
   board.addEventListener('touchmove', ev => ev.preventDefault(), { passive: false });
 
   // ---------- Drawing with a keyboard ----------
   const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
-  $('play').addEventListener('keydown', ev => { if (ev.key === 'Escape') showList(); });
   board.addEventListener('keydown', ev => {
     const key = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key;
-    if (key === 'Escape') return showList();
     if (finished || stroke) return;
     if (key === 'u' && !ev.ctrlKey && !ev.metaKey || key === 'z' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); return undo(); }
     if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
@@ -820,14 +841,15 @@
       });
     });
 
-    // Lines, with a stronger one every 5 squares
+    // Lines, with a slightly stronger one every 5 squares
     const lines = (colour, thick, wanted) => {
       ctx.fillStyle = colour;
       for (let x = 0; x <= w; x++) if (wanted(x, w)) ctx.fillRect(X + x * s - thick / 2, Y - thick / 2, thick, h * s + thick);
       for (let y = 0; y <= h; y++) if (wanted(y, h)) ctx.fillRect(X - thick / 2, Y + y * s - thick / 2, w * s + thick, thick);
     };
     lines(c.line, 1, () => true);
-    lines(c['line-5'], 2, (n, end) => n % 5 === 0 || n === end);
+    lines(c['line-5'], 2, (n, end) => n % 5 === 0 && n && n !== end);
+    lines(c.rim, 2, (n, end) => !n || n === end);
 
     // Squares
     ctx.lineCap = 'round';

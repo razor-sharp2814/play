@@ -48,6 +48,7 @@ export function createParty(options = {}) {
     heading: 'Party', label: 'Party mode', about: '',   // words for the settings
     length: 3,             // seconds
     fanfareVolume: 0.15,   // or a function returning one. 0 is silent
+    vibrate: [40, 60, 40, 60, 80],   // buzz, pause, buzz... in ms. Shorter feels softer
     onStart() {}, onUpdate() {}, onEnd() {},
     ...options,
   };
@@ -98,7 +99,7 @@ export function createParty(options = {}) {
     o.onStart();
     const volume = value(o.fanfareVolume);
     if (volume) fanfare(volume);
-    if (navigator.vibrate) navigator.vibrate([40, 60, 40, 60, 80]);
+    if (navigator.vibrate) navigator.vibrate(o.vibrate);
   }
 
   function end() {

@@ -18,6 +18,8 @@
 //   settings.close();
 //   settings.isOpen
 //
+// Android's back swipe (or Escape) closes them too (see onBack in core.js).
+//
 // Taps, swipes and key presses inside the settings don't reach the game, and
 // the settings can scroll and be typed into (see lockDown in core.js).
 //
@@ -41,7 +43,7 @@ const LINKS = {
   ],
 };
 
-import { gameName } from './core.js';
+import { gameName, onBack } from './core.js';
 
 const RING = 2 * Math.PI * 25;   // length of the ring's circle (r = 25)
 
@@ -186,17 +188,22 @@ export function createSettings(options = {}) {
   const refreshButton = panel.querySelector('.gs-refresh'), refreshNote = panel.querySelector('.gs-refresh-note');
   refreshButton.addEventListener('click', () => refreshApp(refreshButton, refreshNote));
   const body = panel.querySelector('.gs-body');
-  panel.querySelector('.gs-done').addEventListener('click', () => close());
+  // Done appears right under the finger that held the button, so lifting it can
+  // count as a tap. Only listen to taps that started in here (or a keyboard's).
+  let pressed = false;
+  panel.addEventListener('pointerdown', () => { pressed = true; }, true);
+  panel.querySelector('.gs-done').addEventListener('click', ev => { if (pressed || !ev.detail) close(); });
   // Keep everything that happens in here away from the game.
   ['pointerdown', 'pointerup', 'pointermove', 'click', 'wheel', 'keydown', 'keyup', 'touchstart', 'touchend'].forEach(e =>
     panel.addEventListener(e, ev => ev.stopPropagation()));
-  panel.addEventListener('keydown', ev => { if (ev.key === 'Escape') close(); });
   document.body.appendChild(panel);
 
-  let isOpen = false;
+  let isOpen = false, left = null;
   function open() {
     if (isOpen) return;
     isOpen = true;
+    pressed = false;
+    left = onBack(close);
     if (navigator.vibrate) navigator.vibrate(30);
     body.replaceChildren();
     panel.hidden = false;
@@ -209,6 +216,7 @@ export function createSettings(options = {}) {
   function close() {
     if (!isOpen) return;
     isOpen = false;
+    left();
     panel.hidden = true;
     button.hidden = false;
     body.replaceChildren();
