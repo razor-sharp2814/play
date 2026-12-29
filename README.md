@@ -46,10 +46,12 @@ Your own photos, one at a time, with nothing to press by mistake.
 
 Picture puzzles, also called nonograms. The numbers say how many squares in each row and column are filled in, and working it out uncovers a hidden picture. This one's for older children and grown-ups.
 
-- 16 puzzles to start with: 4 warm-ups (5 × 5), 7 small (10 × 10) and 5 bigger (15 × 15). They can all be solved by logic, with no guessing.
+- 150 puzzles: 50 small (5 × 5), 50 medium (10 × 10) and 50 large (15 × 15), each size in its own tab. They can all be solved by logic, with no guessing.
+- Each size starts with one puzzle open, called "Next puzzle", and finishing it opens the next. A puzzle's name shows once it's solved.
 - Choose **Fill** or **Cross**, then tap a square or slide along a line. With a mouse, the right button crosses. On a keyboard: arrow keys, Space to fill, X to cross, U to undo.
-- A proper dark mode: soft greys, with no glare and nothing pure white. The button next to the settings switches between light and dark, and to start with it matches the device. The settings, finished pictures and party all follow the look too.
-- **Check** rubs out any mistakes. Nothing points them out unless asked.
+- A proper dark mode: soft greys, with no glare and nothing pure white. The button next to the settings switches between light and dark. It matches the device until it's changed, and switching back to the device's own look goes back to matching it. The settings, finished pictures and party all follow the look too.
+- **Colour** shows filled squares in the picture's colours, or all in one colour (the default). A square that shouldn't be filled stays plain, so colour mode also shows up mistakes.
+- A number fades on its own once its block is closed off (by crosses or the edge) and it's clear which number it is.
 - Solve a puzzle and it's "Complete!", with the confetti and fanfare from Buttons (a bit softer in the dark). It can be switched off in the settings, and so can the sounds.
 - Puzzles are saved on the device as you go, so you can stop halfway through.
 

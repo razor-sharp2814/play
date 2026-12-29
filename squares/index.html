@@ -8,7 +8,7 @@
 <title>Squares</title>
 <!-- Link previews (Slack, WhatsApp, Messages and so on). Make the picture
      with: cd _tests && npm run previews -->
-<meta name="description" content="Find the hidden picture using the numbers. 16 picture puzzles (also called nonograms), from quick warm-ups to bigger ones.">
+<meta name="description" content="Find the hidden picture using the numbers. 150 picture puzzles (also called nonograms), in small, medium and large.">
 <meta name="author" content="Kerri Sharp">
 <link rel="canonical" href="https://play.razorsharp.digital/squares/">
 <meta property="og:site_name" content="Games made by Razor Sharp">
@@ -37,7 +37,7 @@
       "@type": "VideoGame",
       "@id": "https://play.razorsharp.digital/squares/#game",
       "name": "Squares",
-      "description": "Find the hidden picture using the numbers. 16 picture puzzles (also called nonograms), from quick warm-ups to bigger ones.",
+      "description": "Find the hidden picture using the numbers. 150 picture puzzles (also called nonograms), in small, medium and large.",
       "url": "https://play.razorsharp.digital/squares/",
       "image": "https://play.razorsharp.digital/squares/icon-512.png",
       "applicationCategory": "GameApplication",
@@ -186,8 +186,6 @@
   }
   #list > * { max-width: 720px; margin-left: auto; margin-right: auto; }
   #list h1 { margin-top: 0; margin-bottom: 26px; padding-right: 132px; font-size: clamp(22px, 6.4vw, 30px); line-height: 40px; font-weight: 700; }
-  #list h2 { margin-top: 32px; margin-bottom: 12px; font-size: 20px; font-weight: 700; }
-  #list h2 small { margin-left: 6px; color: var(--soft); font-size: 16px; font-weight: 600; }
   #list p { margin-top: 0; margin-bottom: 0; color: var(--soft); }
   .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 14px; }
   .tile {
@@ -196,9 +194,20 @@
     font-size: 15px; line-height: 1.25; touch-action: pan-y;
   }
   .tile canvas { width: 72px; height: 72px; }
+  .tile:disabled { opacity: 0.6; cursor: default; color: var(--soft); background: var(--guide); }
+  .tile:disabled:active { transform: none; }
+  .tile svg.lock { width: 40px; height: 72px; }
+  .tabs { display: flex; gap: 8px; margin-top: 24px; margin-bottom: 16px; overflow-x: auto; }
+  .tabs button {
+    flex: 1 1 0; min-width: 0; min-height: 56px; padding: 6px 10px; border: 2px solid var(--edge); border-radius: 16px;
+    background: var(--card); color: var(--text); font-size: 16px; font-weight: 700; line-height: 1.25;
+  }
+  .tabs button small { display: block; color: var(--soft); font-size: 13px; font-weight: 600; }
+  .tabs button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .tabs button[aria-selected="true"] small { color: inherit; }
   .tile span { min-height: 2.5em; display: grid; place-items: center; }
   .tile:active { transform: scale(0.97); }
-  @media (hover: hover) and (pointer: fine) { .tile:hover { border-color: var(--accent); } }
+  @media (hover: hover) and (pointer: fine) { .tile:not(:disabled):hover { border-color: var(--accent); } }
 
   /* ---------- Playing ----------
      The board is drawn on the canvas, in the gap (#space) between the bars. */
@@ -274,8 +283,7 @@
     </div>
     <div class="group playing">
       <button type="button" class="tool" id="undo"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10H9"/></svg>Undo</button>
-      <button type="button" class="tool" id="check"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>Check</button>
-      <button type="button" class="tool" id="clear"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>Clear</button>
+      <button type="button" class="tool" id="colour" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.7-.8 1.7-1.7 0-1.2-1-1.6-1-2.6 0-.9.7-1.5 1.6-1.5H16a5 5 0 0 0 5-5C21 6.3 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2" fill="currentColor"/><circle cx="10" cy="7" r="1.2" fill="currentColor"/><circle cx="15" cy="7.5" r="1.2" fill="currentColor"/></svg>Colour</button>
     </div>
     <div class="group finished">
       <button type="button" class="wide" id="again">Play again</button>
@@ -295,7 +303,7 @@
   import { audio, ensureAudio, tone } from '../engine/audio.js';
   import { createParty } from '../engine/party.js';
   import { createSettings } from '../engine/settings.js';
-  import { GROUPS, PUZZLES, INKS, PAPERS, runs } from './puzzles.js';
+  import { GROUPS, PUZZLES, INKS, PAPERS, runs, found } from './puzzles.js';
 
   startGame();
   const $ = id => document.getElementById(id);
@@ -308,11 +316,21 @@
   // each square (0 nothing, 1 filled, 2 crossed), and goes once it's solved.
   let progress = load('progress', {});
   let sound = load('sound', true);
+  let inColour = load('colour', false);   // filled squares in the picture's colours
   const isSolved = p => !!(progress[p.id] && progress[p.id].solved);
   const savedMarks = p => {
     const m = progress[p.id] && progress[p.id].marks;
     return typeof m === 'string' && m.length === p.w * p.h ? [...m].map(Number) : null;
   };
+  // Each group's puzzles open one at a time: the first is open to start with,
+  // and finishing one opens the next. (One already started stays open, so no
+  // one loses a puzzle they were partway through.)
+  const groupOf = p => GROUPS.find(g => g.puzzles.includes(p));
+  const isOpen = p => {
+    const list = groupOf(p).puzzles, i = list.indexOf(p);
+    return i === 0 || isSolved(list[i - 1]) || isSolved(p) || !!savedMarks(p);
+  };
+  const title = p => (isSolved(p) ? p.name : 'Next puzzle');
 
   // ---------- Looks: light and dark ----------
   const LOOKS = {
@@ -334,8 +352,8 @@
       .map(n => [n, css.getPropertyValue(`--${n}`).trim()]));
     root.style.background = colours.page;
     document.querySelector('meta[name="theme-color"]').content = colours.page;
-    $('look').innerHTML = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${LOOKS[now][2]}</svg>`;
-    $('look').setAttribute('aria-label', `Look: ${LOOKS[now][0]}. Change`);
+    $('look').innerHTML = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${LOOKS[look] ? LOOKS[look][2] : AUTO[1]}</svg>`;
+    $('look').setAttribute('aria-label', `Look: ${LOOKS[look] ? LOOKS[look][0] : AUTO[0]}. Change`);
     if (puzzle) redraw(); else showTiles();
   }
   function setLook(next) {
@@ -344,10 +362,12 @@
     showLook();
   }
   deviceDark.addEventListener('change', () => { if (look === 'auto') showLook(); });
+  // The button goes round all three: match my device, light, dark
+  const AUTO = ['Match my device', '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>'];
   $('look').addEventListener('click', () => {
-    const next = lookNow() === 'dark' ? 'light' : 'dark';
+    const next = { auto: 'light', light: 'dark', dark: 'auto' }[look];
     setLook(next);
-    toast(LOOKS[next][0]);
+    toast(LOOKS[next] ? LOOKS[next][0] : AUTO[0]);
   });
   // A colour from a finished picture, dimmed to suit the look
   const artColour = letter => {
@@ -373,24 +393,45 @@
   const chime = () => [392, 494, 587, 784].forEach((f, i) => note(f, 0.1 + i * 0.14, 0.7, 0.06));
 
   // ---------- Choosing a puzzle ----------
+  // The groups each have a tab. The one showing is kept for next time.
+  let tab = load('tab', 0);
+  if (!GROUPS[tab]) tab = 0;
   function showTiles() {
     const list = $('list'), top = list.scrollTop, done = PUZZLES.filter(isSolved).length;
-    const focused = document.activeElement && document.activeElement.dataset.id;
-    list.innerHTML = `<h1>Squares</h1><p>${done ? `${done} of ${PUZZLES.length} pictures found` : 'Use the numbers to find the hidden picture. Each one says how many squares in a row are filled in, in order.'}</p>`;
-    for (const g of GROUPS) {
-      const { w, h } = g.puzzles[0];
-      list.insertAdjacentHTML('beforeend', `<h2>${g.name} <small>${w} × ${h}</small></h2><div class="tiles"></div>`);
-      for (const p of g.puzzles) {
-        const tile = document.createElement('button');
-        tile.type = 'button'; tile.className = 'tile'; tile.dataset.id = p.id;
-        const marks = savedMarks(p), started = marks && marks.some(Boolean);
-        tile.innerHTML = `<canvas width="144" height="144"></canvas><span>${isSolved(p) ? p.name : `Puzzle ${p.number}`}</span>`;
-        tile.setAttribute('aria-label', isSolved(p) ? `${p.name}, finished` : `Puzzle ${p.number}${started ? ', started' : ''}`);
+    const focused = document.activeElement && (document.activeElement.dataset.id || document.activeElement.dataset.tab);
+    list.innerHTML = `<h1>Squares</h1><p>${done ? `${done} of ${PUZZLES.length} pictures found` : 'Use the numbers to find the hidden picture. Each one says how many squares in a row are filled in, in order.'}</p>
+      <div class="tabs" role="tablist" aria-label="Puzzle sizes">${GROUPS.map((g, n) => {
+        const { w, h } = g.puzzles[0], got = g.puzzles.filter(isSolved).length;
+        return `<button type="button" role="tab" id="tab-${n}" data-tab="${n}" aria-selected="${n === tab}" tabindex="${n === tab ? 0 : -1}" aria-controls="tiles">${g.name}<small>${w} × ${h} · ${got} of ${g.puzzles.length}</small></button>`;
+      }).join('')}</div><div class="tiles" id="tiles" role="tabpanel" aria-labelledby="tab-${tab}"></div>`;
+    list.querySelectorAll('[role="tab"]').forEach(b => {
+      b.addEventListener('click', () => { tab = +b.dataset.tab; save('tab', tab); showTiles(); });
+      if (focused === b.dataset.tab) b.focus({ preventScroll: true });
+    });
+    // arrow keys move between the tabs
+    list.querySelector('.tabs').addEventListener('keydown', ev => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[ev.key];
+      if (!step) return;
+      ev.preventDefault();
+      tab = (tab + step + GROUPS.length) % GROUPS.length; save('tab', tab); showTiles();
+      $(`tab-${tab}`).focus();
+    });
+    for (const p of GROUPS[tab].puzzles) {
+      const tile = document.createElement('button');
+      tile.type = 'button'; tile.className = 'tile'; tile.dataset.id = p.id;
+      const marks = savedMarks(p), started = marks && marks.some(Boolean);
+      if (!isOpen(p)) {
+        tile.disabled = true;
+        tile.innerHTML = `<svg class="icon lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Locked</span>`;
+        tile.setAttribute('aria-label', 'Locked. Finish the one before to open it');
+      } else {
+        tile.innerHTML = `<canvas width="144" height="144"></canvas><span>${title(p)}</span>`;
+        tile.setAttribute('aria-label', isSolved(p) ? `${p.name}, finished` : `Next puzzle${started ? ', started' : ''}`);
         drawTile(tile.querySelector('canvas'), p, marks);
         tile.addEventListener('click', () => openPuzzle(p));
-        list.lastElementChild.append(tile);
-        if (focused === p.id) tile.focus({ preventScroll: true });
       }
+      $('tiles').append(tile);
+      if (focused === p.id) tile.focus({ preventScroll: true });
     }
     list.scrollTop = top;
   }
@@ -485,6 +526,7 @@
   function openPuzzle(p, startAgain = false) {
     stopCelebrating();
     puzzle = p;
+    tab = GROUPS.indexOf(groupOf(p)); save('tab', tab);
     marks = savedMarks(p);
     finished = isSolved(p) && !marks && !startAgain;
     if (!marks) marks = finished ? [...p.answer] : Array(p.w * p.h).fill(0);
@@ -507,19 +549,19 @@
     $('list').focus({ preventScroll: true });
   }
   const nextPuzzle = () => {
-    const i = PUZZLES.indexOf(puzzle);
-    return [...PUZZLES.slice(i + 1), ...PUZZLES.slice(0, i)].find(p => !isSolved(p));
+    const i = PUZZLES.indexOf(puzzle), mine = groupOf(puzzle).puzzles;
+    return [...mine, ...PUZZLES.slice(i + 1), ...PUZZLES.slice(0, i)].find(p => p !== puzzle && !isSolved(p) && isOpen(p));
   };
   function showBars() {
     const size = document.createElement('small');
     size.textContent = `${puzzle.w} × ${puzzle.h}`;
-    $('name').replaceChildren(finished ? puzzle.name : `Puzzle ${puzzle.number}`, size);
-    $('board').setAttribute('aria-label', finished ? `Finished picture: ${puzzle.name}` : `Puzzle ${puzzle.number}, ${puzzle.w} by ${puzzle.h}`);
+    $('name').replaceChildren(title(puzzle), size);
+    $('board').setAttribute('aria-label', finished ? `Finished picture: ${puzzle.name}` : `${title(puzzle)}, ${puzzle.w} by ${puzzle.h}`);
     document.querySelectorAll('.playing').forEach(e => { e.hidden = finished; });
     document.querySelectorAll('.finished').forEach(e => { e.hidden = !finished; });
     $('next').textContent = nextPuzzle() ? 'Next puzzle' : 'All puzzles';
     $('undo').disabled = !undos.length;
-    $('clear').disabled = !marks.some(Boolean);
+    $('colour').setAttribute('aria-pressed', inColour);
   }
   function setTool(t) {
     tool = t;
@@ -566,19 +608,14 @@
     step.reverse().forEach(([i, was]) => { marks[i] = was; });
     keepProgress();
   }
-  // Clearing can be undone, so there's no need for an "are you sure?"
-  $('clear').addEventListener('click', () => {
-    const step = [];
-    marks.forEach((_, i) => change(step, i, 0));
-    finishStep(step);
-    toast('Cleared. Undo brings it back');
-  });
-  // Mistakes are only pointed out when asked for, and just get rubbed out
-  $('check').addEventListener('click', () => {
-    const step = [];
-    marks.forEach((m, i) => { if (m && (m === 1) !== (puzzle.answer[i] === 1)) change(step, i, 0); });
-    finishStep(step);
-    toast(!step.length ? 'No mistakes so far' : step.length === 1 ? '1 mistake, rubbed out' : `${step.length} mistakes, rubbed out`);
+  // Filled squares in the picture's colours, or all one colour. A square
+  // that shouldn't be filled has no colour, so stays plain.
+  $('colour').addEventListener('click', () => {
+    inColour = !inColour;
+    save('colour', inColour);
+    showBars();
+    redraw();
+    toast(inColour ? 'In colour' : 'One colour');
   });
   $('again').addEventListener('click', () => openPuzzle(puzzle, true));
   $('next').addEventListener('click', () => { const n = nextPuzzle(); n ? openPuzzle(n) : showList(); });
@@ -727,6 +764,9 @@
     const filled = marks.map(m => (m === 1 ? 1 : 0));
     rowDone = puzzle.rowClues.map((clue, y) => same(clue, runs(puzzle.row(y, filled))));
     colDone = puzzle.colClues.map((clue, x) => same(clue, runs(puzzle.col(x, filled))));
+    // single numbers already found, which fade on their own
+    const rowFound = puzzle.rowClues.map((clue, y) => found(clue, puzzle.row(y, marks)));
+    const colFound = puzzle.colClues.map((clue, x) => found(clue, puzzle.col(x, marks)));
 
     // A soft band along the row and column being worked on
     if (at) {
@@ -735,18 +775,22 @@
       ctx.fillRect(X + at.x * s, Y, s, h * s);
     }
 
-    // Clues, fading once their line adds up
+    // Clues, fading once their line adds up, or one at a time as they're found
     ctx.font = `600 ${Math.max(11, Math.round(s * 0.58))}px ${FONT}`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const clueColour = (done, here) => (here ? c.accent : done ? c.done : c.text);
     puzzle.rowClues.forEach((clue, y) => {
-      ctx.fillStyle = clueColour(rowDone[y], at && at.y === y);
       let x = X - s * 0.2;
-      [...clue].reverse().forEach(n => { ctx.fillText(n, x - WIDE(n) * s / 2, Y + (y + 0.54) * s); x -= WIDE(n) * s; });
+      clue.map((n, k) => [n, rowDone[y] || rowFound[y][k]]).reverse().forEach(([n, done]) => {
+        ctx.fillStyle = clueColour(done, at && at.y === y);
+        ctx.fillText(n, x - WIDE(n) * s / 2, Y + (y + 0.54) * s); x -= WIDE(n) * s;
+      });
     });
     puzzle.colClues.forEach((clue, x) => {
-      ctx.fillStyle = clueColour(colDone[x], at && at.x === x);
-      [...clue].reverse().forEach((n, i) => ctx.fillText(n, X + (x + 0.5) * s, Y - s * 0.1 - (i + 0.5) * TALL * s));
+      clue.map((n, k) => [n, colDone[x] || colFound[x][k]]).reverse().forEach(([n, done], i) => {
+        ctx.fillStyle = clueColour(done, at && at.x === x);
+        ctx.fillText(n, X + (x + 0.5) * s, Y - s * 0.1 - (i + 0.5) * TALL * s);
+      });
     });
 
     // Lines, with a stronger one every 5 squares
@@ -763,7 +807,7 @@
     marks.forEach((m, i) => {
       const x = X + (i % w) * s, y = Y + Math.floor(i / w) * s;
       if (m === 1) {
-        ctx.fillStyle = c.fill;
+        ctx.fillStyle = (inColour && puzzle.answer[i] && artColour(puzzle.art[Math.floor(i / w)][i % w])) || c.fill;
         square(x + 2, y + 2, s - 4, s * 0.14);
       } else if (m === 2) {
         const a = s * 0.32;
@@ -845,7 +889,7 @@
   showLook();
   let open = null;
   try { open = sessionStorage.getItem('squares:open'); } catch (_) {}
-  open = PUZZLES.find(p => p.id === open);
+  open = PUZZLES.find(p => p.id === open && isOpen(p));
   if (open) openPuzzle(open); else showList();
 </script>
 <script>

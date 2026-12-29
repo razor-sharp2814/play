@@ -6,7 +6,7 @@ importScripts('../engine/sw.js');
 
 saveForOffline({
   name: 'squares',
-  version: 1,
+  version: 5,
   // any other files the game uses (pictures, sounds), so they work offline
   files: ['puzzles.js'],
 });

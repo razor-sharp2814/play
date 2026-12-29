@@ -581,6 +581,20 @@ async function play(page) {
     });
     check(puzzles.length && !unfair.length, 'every puzzle can be solved without guessing', unfair.map(p => p.id).join(', ') || `${puzzles.length} puzzles`);
     check(new Set(puzzles.map(p => p.id)).size === puzzles.length, 'every puzzle has its own id');
+    // Single numbers fade once they're clearly found (. blank, # filled, x crossed)
+    const fades = await page.evaluate(async () => {
+      const { found } = await import('./puzzles.js');
+      const line = s => [...s].map(c => '.#x'.indexOf(c));
+      return [
+        [[5, 3], '......x###x.', 'ft'],   // the 3, closed off with crosses
+        [[5, 3], '.........###', 'ff'],   // a blank next to it: could be longer
+        [[5, 3], '#####x......', 'tf'],   // the 5, from the edge
+        [[3, 3], '....x###x...', 'ff'],   // could be either 3
+        [[3, 3], 'x###x.......', 'tf'],   // the first 3, in order from the edge
+        [[3, 3], '....x...x###', 'ft'],   // the last 3, in order from the other edge
+      ].filter(([clue, s, want]) => found(clue, line(s)).map(v => (v ? 't' : 'f')).join('') !== want).map(([, s]) => s);
+    });
+    check(!fades.length, 'a number fades on its own once it\'s clearly found', fades.join(', '));
 
     // Looks: follows the device, then remembers what's chosen, settings too
     const lookNow = () => page.evaluate(() => document.documentElement.dataset.look);
@@ -589,9 +603,27 @@ async function play(page) {
     check(await waitFor(async () => await lookNow() === 'dark', 3000), 'follows the device into the dark');
     await page.emulateMedia({ colorScheme: 'light' });
     await waitFor(async () => await lookNow() === 'light', 3000);
+    // Open puzzles: one in each group to start with, and a tab for each group
+    const openTiles = async () => {
+      let n = 0;
+      for (const t of await page.locator('[role="tab"]').all()) { await t.click(); n += await page.locator('.tile:not(:disabled)').count(); }
+      await page.locator('[role="tab"]').first().click();
+      return n;
+    };
+    check(await page.locator('[role="tab"]').count() === 3, 'a tab for each group of puzzles');
+    check(await openTiles() === 3, 'only the first puzzle of each group is open to start with');
+    check(await page.locator('.tile').first().innerText() === 'Next puzzle' && await page.locator('.tile').nth(1).isDisabled(),
+      'the open one is the "Next puzzle", and the rest are locked');
+
+    const savedLook = () => page.evaluate(() => localStorage.getItem('squares:look'));
+    await page.locator('#look').click();
+    check(await savedLook() === 'light' && await lookNow() === 'light', 'the look button goes from matching the device to light');
     await page.locator('#look').click();
     await page.reload();
-    check(await lookNow() === 'dark', 'remembers dark, even on a light device');
+    check(await lookNow() === 'dark', 'then dark, and remembers it, even on a light device');
+    await page.locator('#look').click();
+    check(await savedLook() === 'auto' && await lookNow() === 'light', 'then back to matching the device');
+    await page.locator('#look').click(); await page.locator('#look').click();
     const holdSettings = async () => {
       const b = await page.locator('.gs-hold').boundingBox();
       await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
@@ -627,8 +659,20 @@ async function play(page) {
     check((await kept()).heart.marks[0] === '0', 'undo takes it back');
     await page.locator('#board').focus();
     await page.keyboard.press(' ');
-    await page.locator('#check').click();
-    check((await kept()).heart.marks[0] === '0' && /1 mistake/.test(await page.locator('#toast').textContent()), 'check rubs out a mistake');
+    const plainColour = () => page.evaluate(() => {   // the middle of the first square
+      const c = document.getElementById('board'), [x, y, s] = c.dataset.grid.split(' ').map(Number), k = c.height / innerHeight;
+      return [...c.getContext('2d').getImageData(Math.round((x + s / 2) * k), Math.round((y + s / 2) * k), 1, 1).data].slice(0, 3).join();
+    });
+    check(await page.locator('#colour').getAttribute('aria-pressed') === 'false', 'squares are in one colour to start with');
+    const before = await plainColour();
+    await page.locator('#colour').click();
+    await page.waitForTimeout(100);
+    check(await page.locator('#colour').getAttribute('aria-pressed') === 'true' && await page.evaluate(() => localStorage.getItem('squares:colour')) === 'true',
+      'the colour button switches to colour, and is remembered');
+    check(await plainColour() === before, 'a square that shouldn\'t be filled stays plain in colour', before);
+    await page.locator('#colour').click();
+    check(await page.locator('#colour').getAttribute('aria-pressed') === 'false', 'and back to one colour');
+    await page.locator('#undo').click();
     await page.locator('#board').focus();
     await page.keyboard.press('ArrowRight'); await page.keyboard.press(' ');
     await page.reload();
@@ -662,7 +706,8 @@ async function play(page) {
 
     // Next puzzle, solved by sliding a finger (well, a mouse) along the rows
     await page.locator('#next').click();
-    check((await page.locator('#name').innerText()).startsWith('Puzzle 2'), 'next puzzle opens the next one');
+    check((await page.locator('#name').innerText()).startsWith('Next puzzle') && await page.evaluate(() => sessionStorage.getItem('squares:open')) === 'house',
+      'finishing one opens the next, and next puzzle goes to it');
     await page.waitForTimeout(200);
     const [gx, gy, size] = (await page.locator('#board').getAttribute('data-grid')).split(' ').map(Number);
     const px = x => gx + (x + 0.5) * size, py = y => gy + (y + 0.5) * size;
