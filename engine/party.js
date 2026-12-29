@@ -52,13 +52,15 @@ export function createParty(options = {}) {
     ...options,
   };
   // How the "Party!" text looks. y and size are fractions of the screen
-  // height. fill can be a colour, or fill(ctx, fontSize, t) returning one.
+  // height. top (or a function giving it) is how far down the screen, in
+  // pixels, the text must stay below, even as it pops in: for a game with
+  // buttons along the top, so the words are never hidden under them. fill can be a colour, or fill(ctx, fontSize, t) returning one.
   // stroke and flash can be functions too, for games whose colours change, and
   // an empty flash means no flash.
   const counting = o.goal !== null;
   const value = v => (typeof v === 'function' ? v() : v);
   const text = {
-    words: 'Party!', y: 0.14, size: 0.14, stroke: '#1b1b3a', fill: '#ffffff', flash: '255,255,255',
+    words: 'Party!', y: 0.14, top: 0, size: 0.14, stroke: '#1b1b3a', fill: '#ffffff', flash: '255,255,255',
     ...options.text,
   };
 
@@ -132,17 +134,20 @@ export function createParty(options = {}) {
     const pop = t < 0.35 ? 1 - Math.pow(1 - t / 0.35, 3) * Math.cos(t / 0.35 * 5) : 1;
     const sc = pop * (1 + Math.sin(t * 8) * 0.04);
     let fs = Math.min(W * 0.22, H * text.size);
-    ctx.save();
-    ctx.globalAlpha = a;
-    ctx.translate(W / 2, H * text.y);
-    ctx.rotate(Math.sin(t * 5) * 0.05);
-    ctx.scale(sc, sc);
     const setFont = () => { ctx.font = `900 ${fs}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`; };
     setFont();
     // longer words shrink to fit the screen
     const words = value(text.words);
     const wide = ctx.measureText(words).width;
     if (wide > W * 0.84) { fs *= W * 0.84 / wide; setFont(); }
+    // half its height, at its biggest as it pops in (and tilts), plus its outline
+    const reach = fs * 0.62 * 1.25 + fs * 0.06;
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.translate(W / 2, Math.max(H * text.y, value(text.top) + reach));
+    ctx.rotate(Math.sin(t * 5) * 0.05);
+    ctx.scale(sc, sc);
+    setFont();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
     ctx.lineWidth = fs * 0.12; ctx.strokeStyle = value(text.stroke);

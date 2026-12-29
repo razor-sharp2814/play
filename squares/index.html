@@ -116,6 +116,8 @@
     if (['light', 'dark'].indexOf(look) < 0) look = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     root.dataset.look = look;
     root.style.background = { light: '#faf5ff', dark: '#17161c' }[look];
+    // and the phone's own top strip (round the camera), before anything's drawn
+    document.querySelector('meta[name="theme-color"]').content = root.style.background;
   })();
 </script>
 <link rel="stylesheet" href="../engine/engine.css">
@@ -229,7 +231,7 @@
   #back { flex: none; width: 56px; height: 56px; padding: 15px; box-sizing: border-box; border: 0; border-radius: 50%; background: var(--guide); color: var(--soft); }
   #name { margin: 0; min-width: 0; font-size: 18px; line-height: 1.2; font-weight: 700; }
   #name small { display: block; color: var(--soft); font-size: 15px; font-weight: 600; }
-  #tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 10px 12px 16px; }
+  #tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 10px 12px 40px; }
   .group { display: flex; gap: 10px; }
   .tool {
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
@@ -254,7 +256,7 @@
   }
 
   #toast {
-    position: fixed; z-index: 30; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 104px); transform: translateX(-50%);
+    position: fixed; z-index: 30; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 128px); transform: translateX(-50%);
     width: max-content; max-width: calc(100vw - 48px); box-sizing: border-box; padding: 10px 18px; border-radius: 999px; text-align: center;
     background: var(--card); border: 2px solid var(--edge); color: var(--text); font-size: 16px;
     opacity: 0; transition: opacity 0.2s; pointer-events: none;
@@ -477,7 +479,9 @@
     goal: null, length: LENGTH,
     fanfareVolume: () => (sound ? 0.16 : 0),
     heading: 'Finishing a puzzle', label: 'Celebrate', about: 'Confetti and music when a picture is complete',
-    text: { words: () => (puzzle ? `${puzzle.name}!` : 'Complete!'), fill: () => colours.accent, stroke: () => colours.page, flash: () => (isDark() ? '' : '255,255,255') },
+    // the name goes just below the buttons along the top, never under them
+    text: { words: () => (puzzle ? `${puzzle.name}!` : 'Complete!'),
+      top: () => Math.max(...['top', 'look'].map(id => $(id).getBoundingClientRect().bottom)) + 8, fill: () => colours.accent, stroke: () => colours.page, flash: () => (isDark() ? '' : '255,255,255') },
     onStart() {
       nextBurst = 0;
       for (let i = 0; i < 6; i++) burst(innerWidth * (0.1 + Math.random() * 0.8), innerHeight * (0.1 + Math.random() * 0.5));
