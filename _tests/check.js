@@ -6,7 +6,7 @@
 // treated as a game and checked.
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
-const nonograms = require('./nonograms');
+const solver = require('./solver');
 
 const ROOT = path.resolve(__dirname, '..');
 const PORT = +process.env.PORT || 8765, BASE = `http://localhost:${PORT}`;
@@ -565,19 +565,19 @@ async function play(page) {
     engineBump = 0;
   }
 
-  // ---------- Nonograms: fair puzzles, light and dark, and solving one ----------
-  if (GAMES.includes('nonograms')) {
-    console.log('\nnonograms: puzzles, looks and solving');
+  // ---------- Squares: fair puzzles, light and dark, and solving one ----------
+  if (GAMES.includes('squares')) {
+    console.log('\nsquares: puzzles, looks and solving');
     setSignal('fast');
     const [ctx, page] = await fresh();
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.emulateMedia({ colorScheme: 'light' });
-    await open(page, `${BASE}/nonograms/`);
+    await open(page, `${BASE}/squares/`);
     const puzzles = await page.evaluate(async () => (await import('./puzzles.js')).PUZZLES.map(p => ({ ...p, row: null, col: null })));
     const unfair = puzzles.filter(p => {
       if (p.art.some(r => r.length !== p.w)) return true;
-      try { return nonograms.solve(p).solved !== true; } catch (_) { return true; }
+      try { return solver.solve(p).solved !== true; } catch (_) { return true; }
     });
     check(puzzles.length && !unfair.length, 'every puzzle can be solved without guessing', unfair.map(p => p.id).join(', ') || `${puzzles.length} puzzles`);
     check(new Set(puzzles.map(p => p.id)).size === puzzles.length, 'every puzzle has its own id');
@@ -600,7 +600,7 @@ async function play(page) {
     await holdSettings();
     const panel = await page.evaluate(() => getComputedStyle(document.querySelector('.gs-panel')).backgroundColor);
     check(panel === 'rgb(23, 22, 28)', 'the settings are dark too, even on a light device', panel);
-    check(await page.locator('.gs-range').count() === 0, 'the party setting is just a switch');
+    check(await page.locator('.gs-range').count() === 0, 'the celebration setting is just a switch');
     await page.getByRole('button', { name: 'Done' }).click();
 
     // Play one from the keyboard: undo, check, carry on after a reload, solve
@@ -611,7 +611,7 @@ async function play(page) {
         if (i % p.w === p.w - 1) await page.keyboard.press('ArrowDown');
       }
     };
-    const kept = () => page.evaluate(() => JSON.parse(localStorage.getItem('nonograms:progress') || '{}'));
+    const kept = () => page.evaluate(() => JSON.parse(localStorage.getItem('squares:progress') || '{}'));
     const brightest = () => page.evaluate(() => {   // how bright the brightest part of the board is
       const c = document.getElementById('board'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
       let most = 0;
@@ -635,13 +635,30 @@ async function play(page) {
     check(await page.locator('#play').isVisible() && (await kept()).heart.marks[1] === '1', 'goes back to the same puzzle after a reload');
     await page.keyboard.press('ArrowRight');           // back to the first square
     await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight');
+    // (Confetti should show even on a device set to reduce motion: it has its
+    // own switch in the settings)
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+    await page.evaluate(() => {
+      const make = AudioContext.prototype.createOscillator;
+      window.__notes = 0;
+      AudioContext.prototype.createOscillator = function () { window.__notes++; return make.call(this); };
+    });
     await solveIt(heart, 2);
     check((await kept()).heart.solved && await page.locator('#name').innerText().then(t => t.startsWith('Heart')), 'solving it shows the picture and its name');
     await page.waitForTimeout(100);
     const early = await brightest();
     await page.waitForTimeout(700);
     const later = await brightest();
-    check(early > 0 && Math.max(early, later) < 200, 'the party has nothing glaring in it in the dark', `brightest ${Math.max(early, later)} of 255`);
+    const below = await page.evaluate(() => {        // anything drawn under the picture is confetti
+      const c = document.getElementById('board'), [, y, s] = c.dataset.grid.split(' ').map(Number), k = c.height / innerHeight;
+      const top = Math.ceil((y + s * 5 + 4) * k), d = c.getContext('2d').getImageData(0, top, c.width, c.height - top).data;
+      return d.some((v, i) => i % 4 === 3 && v > 0);
+    });
+    check(below, 'solving it throws confetti');
+    // a tick for each square, then the 6 notes of the fanfare
+    const filled = heart.answer.filter((v, i) => v && i >= 2).length, notes = await page.evaluate(() => window.__notes);
+    check(notes === filled + 6, 'and plays the fanfare', `${notes} notes, ${filled} from filling squares`);
+    check(early > 0 && Math.max(early, later) < 200, 'the celebration has nothing glaring in it in the dark', `brightest ${Math.max(early, later)} of 255`);
 
     // Next puzzle, solved by sliding a finger (well, a mouse) along the rows
     await page.locator('#next').click();

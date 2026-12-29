@@ -23,14 +23,15 @@
 //                                 // settings (see engine/settings.js)
 //
 // A game can also choose the moment itself, rather than counting up to it
-// (Nonograms parties when a puzzle is solved). It needs no counter:
+// (Squares celebrates when a puzzle is solved). It needs no counter:
 //
-//   const party = createParty({ goal: null, when: 'when you solve a puzzle', ... });
+//   const party = createParty({ goal: null, ... });
 //   party.start();                // party now (false if it's switched off)
 //   party.stop();                 // end it early, e.g. when moving on
 //
-// Its settings are then just the switch. `when` finishes the sentence under
-// it: "Music and fun when you solve a puzzle".
+// Its settings are then just the switch. Any game can change the words too:
+// text.words is what's shown on screen, and heading, label and about are for
+// the switch in the settings.
 //
 // Grown-ups can switch the party off, or change how many it takes (10, 20,
 // 40 or 80). That's saved on the device for each game. While it's off, the
@@ -44,7 +45,7 @@ const GOALS = [10, 20, 40, 80];   // the choices in the settings
 export function createParty(options = {}) {
   const o = {
     goal: 20,              // how many to count before a party (null: the game calls start())
-    when: '',              // says when it happens, for the settings (only with goal: null)
+    heading: 'Party', label: 'Party mode', about: '',   // words for the settings
     length: 3,             // seconds
     fanfareVolume: 0.15,   // or a function returning one. 0 is silent
     onStart() {}, onUpdate() {}, onEnd() {},
@@ -57,7 +58,7 @@ export function createParty(options = {}) {
   const counting = o.goal !== null;
   const value = v => (typeof v === 'function' ? v() : v);
   const text = {
-    y: 0.14, size: 0.14, stroke: '#1b1b3a', fill: '#ffffff', flash: '255,255,255',
+    words: 'Party!', y: 0.14, size: 0.14, stroke: '#1b1b3a', fill: '#ffffff', flash: '255,255,255',
     ...options.text,
   };
 
@@ -130,19 +131,23 @@ export function createParty(options = {}) {
     // pops in with a little overshoot, then gently pulses
     const pop = t < 0.35 ? 1 - Math.pow(1 - t / 0.35, 3) * Math.cos(t / 0.35 * 5) : 1;
     const sc = pop * (1 + Math.sin(t * 8) * 0.04);
-    const fs = Math.min(W * 0.22, H * text.size);
+    let fs = Math.min(W * 0.22, H * text.size);
     ctx.save();
     ctx.globalAlpha = a;
     ctx.translate(W / 2, H * text.y);
     ctx.rotate(Math.sin(t * 5) * 0.05);
     ctx.scale(sc, sc);
-    ctx.font = `900 ${fs}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+    const setFont = () => { ctx.font = `900 ${fs}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`; };
+    setFont();
+    // longer words shrink to fit the screen
+    const wide = ctx.measureText(text.words).width;
+    if (wide > W * 0.84) { fs *= W * 0.84 / wide; setFont(); }
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
     ctx.lineWidth = fs * 0.12; ctx.strokeStyle = value(text.stroke);
-    ctx.strokeText('Party!', 0, 0);
+    ctx.strokeText(text.words, 0, 0);
     ctx.fillStyle = typeof text.fill === 'function' ? text.fill(ctx, fs, t) : text.fill;
-    ctx.fillText('Party!', 0, 0);
+    ctx.fillText(text.words, 0, 0);
     ctx.restore();
 
     // one soft flash as the party starts
@@ -160,9 +165,9 @@ export function createParty(options = {}) {
     const section = document.createElement('div');
     section.className = 'gs-section';
     section.innerHTML = `
-      <h3 class="gs-heading">Party</h3>
+      <h3 class="gs-heading">${o.heading}</h3>
       <label class="gs-row">
-        <span class="gs-grow"><strong>Party mode</strong><small>Music and fun ${counting ? `after a number of ${things}` : o.when}</small></span>
+        <span class="gs-grow"><strong>${o.label}</strong><small>${o.about || `Music and fun after a number of ${things}`}</small></span>
         <input type="checkbox" role="switch" class="gs-switch">
       </label>${!counting ? '' : `
       <div class="gs-row gs-stack">

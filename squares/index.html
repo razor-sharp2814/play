@@ -5,28 +5,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#17161c"> <!-- changes with the look -->
 <meta name="mobile-web-app-capable" content="yes">
-<title>Nonograms</title>
+<title>Squares</title>
 <!-- Link previews (Slack, WhatsApp, Messages and so on). Make the picture
      with: cd _tests && npm run previews -->
-<meta name="description" content="Find the hidden picture using the numbers. 16 picture puzzles, with a proper dark mode for playing at night.">
+<meta name="description" content="Find the hidden picture using the numbers. 16 picture puzzles (also called nonograms), with a proper dark mode for playing at night.">
 <meta name="author" content="Kerri Sharp">
-<link rel="canonical" href="https://play.razorsharp.digital/nonograms/">
+<link rel="canonical" href="https://play.razorsharp.digital/squares/">
 <meta property="og:site_name" content="Games made by Razor Sharp">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="en_GB">
-<meta property="og:title" content="Nonograms">
+<meta property="og:title" content="Squares">
 <meta property="og:description" content="Picture puzzles that are easy on the eyes at night">
-<meta property="og:url" content="https://play.razorsharp.digital/nonograms/">
-<meta property="og:image" content="https://play.razorsharp.digital/nonograms/preview.png">
+<meta property="og:url" content="https://play.razorsharp.digital/squares/">
+<meta property="og:image" content="https://play.razorsharp.digital/squares/preview.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Nonograms. Picture puzzles that are easy on the eyes at night">
+<meta property="og:image:alt" content="Squares. Picture puzzles that are easy on the eyes at night">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Nonograms">
+<meta name="twitter:title" content="Squares">
 <meta name="twitter:description" content="Picture puzzles that are easy on the eyes at night">
-<meta name="twitter:image" content="https://play.razorsharp.digital/nonograms/preview.png">
-<meta name="twitter:image:alt" content="Nonograms. Picture puzzles that are easy on the eyes at night">
+<meta name="twitter:image" content="https://play.razorsharp.digital/squares/preview.png">
+<meta name="twitter:image:alt" content="Squares. Picture puzzles that are easy on the eyes at night">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <script type="application/ld+json">
@@ -35,11 +35,11 @@
   "@graph": [
     {
       "@type": "VideoGame",
-      "@id": "https://play.razorsharp.digital/nonograms/#game",
-      "name": "Nonograms",
-      "description": "Find the hidden picture using the numbers. 16 picture puzzles, with a proper dark mode for playing at night.",
-      "url": "https://play.razorsharp.digital/nonograms/",
-      "image": "https://play.razorsharp.digital/nonograms/icon-512.png",
+      "@id": "https://play.razorsharp.digital/squares/#game",
+      "name": "Squares",
+      "description": "Find the hidden picture using the numbers. 16 picture puzzles (also called nonograms), with a proper dark mode for playing at night.",
+      "url": "https://play.razorsharp.digital/squares/",
+      "image": "https://play.razorsharp.digital/squares/icon-512.png",
       "applicationCategory": "GameApplication",
       "operatingSystem": "Any (runs in a web browser)",
       "gamePlatform": "Web browser",
@@ -73,8 +73,8 @@
         {
           "@type": "ListItem",
           "position": 2,
-          "name": "Nonograms",
-          "item": "https://play.razorsharp.digital/nonograms/"
+          "name": "Squares",
+          "item": "https://play.razorsharp.digital/squares/"
         }
       ]
     },
@@ -112,7 +112,7 @@
   // flashes white. (The rest of the theme code is in the game's script below.)
   (function () {
     var look = 'auto', root = document.documentElement;
-    try { look = localStorage.getItem('nonograms:look') || 'auto'; } catch (_) {}
+    try { look = localStorage.getItem('squares:look') || 'auto'; } catch (_) {}
     if (['light', 'dark'].indexOf(look) < 0) look = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     root.dataset.look = look;
     root.style.background = { light: '#faf5ff', dark: '#17161c' }[look];
@@ -290,7 +290,7 @@
 
 <script type="module">
   // The engine does the shared work (see engine/). There's no counter: the
-  // party is for solving a puzzle.
+  // engine's party is for solving a puzzle.
   import { startGame, keepAwake, fitCanvas } from '../engine/core.js';
   import { audio, ensureAudio, tone } from '../engine/audio.js';
   import { createParty } from '../engine/party.js';
@@ -302,8 +302,8 @@
 
   // ---------- Saved on the device ----------
   // Browser storage can be blocked or cleared, so the game carries on without.
-  const load = (key, fallback) => { try { return JSON.parse(localStorage.getItem(`nonograms:${key}`)) ?? fallback; } catch (_) { return fallback; } };
-  const save = (key, value) => { try { localStorage.setItem(`nonograms:${key}`, JSON.stringify(value)); } catch (_) {} };
+  const load = (key, fallback) => { try { return JSON.parse(localStorage.getItem(`squares:${key}`)) ?? fallback; } catch (_) { return fallback; } };
+  const save = (key, value) => { try { localStorage.setItem(`squares:${key}`, JSON.stringify(value)); } catch (_) {} };
   // progress[id] = { marks: '0120…', solved: true }. marks has a number for
   // each square (0 nothing, 1 filled, 2 crossed), and goes once it's solved.
   let progress = load('progress', {});
@@ -322,7 +322,7 @@
   const deviceDark = matchMedia('(prefers-color-scheme: dark)');
   // Kept as plain text, as the script at the top of the page reads it too
   let look = 'auto';
-  try { look = localStorage.getItem('nonograms:look') || 'auto'; } catch (_) {}
+  try { look = localStorage.getItem('squares:look') || 'auto'; } catch (_) {}
   if (!LOOKS[look]) look = 'auto';
   const lookNow = () => (LOOKS[look] ? look : deviceDark.matches ? 'dark' : 'light');
   let colours = {};
@@ -340,7 +340,7 @@
   }
   function setLook(next) {
     look = next;
-    try { localStorage.setItem('nonograms:look', look); } catch (_) {}
+    try { localStorage.setItem('squares:look', look); } catch (_) {}
     showLook();
   }
   deviceDark.addEventListener('change', () => { if (look === 'auto') showLook(); });
@@ -369,14 +369,14 @@
   document.addEventListener('pointerdown', () => { if (sound) ensureAudio(); keepAwake(); }, true);   // devices only allow sound after a tap
   const note = (f, start, len, vol) => { if (sound && audio) tone('sine', f, f, start, len, vol); };
   const tick = value => note(value === 1 ? 440 : value === 2 ? 330 : 262, 0, 0.07, 0.05);
-  // for finishing with the party switched off
+  // for finishing with the celebration switched off
   const chime = () => [392, 494, 587, 784].forEach((f, i) => note(f, 0.1 + i * 0.14, 0.7, 0.06));
 
   // ---------- Choosing a puzzle ----------
   function showTiles() {
     const list = $('list'), top = list.scrollTop, done = PUZZLES.filter(isSolved).length;
     const focused = document.activeElement && document.activeElement.dataset.id;
-    list.innerHTML = `<h1>Nonograms</h1><p>${done ? `${done} of ${PUZZLES.length} pictures found` : 'Use the numbers to find the hidden picture. Each one says how many squares in a row are filled in, in order.'}</p>`;
+    list.innerHTML = `<h1>Squares</h1><p>${done ? `${done} of ${PUZZLES.length} pictures found` : 'Use the numbers to find the hidden picture. Each one says how many squares in a row are filled in, in order.'}</p>`;
     for (const g of GROUPS) {
       const { w, h } = g.puzzles[0];
       list.insertAdjacentHTML('beforeend', `<h2>${g.name} <small>${w} × ${h}</small></h2><div class="tiles"></div>`);
@@ -411,45 +411,60 @@
     g.fillText('?', 72, 76);
   }
 
-  // ---------- The party, when a puzzle is solved ----------
-  // Confetti in the colours of the picture, dimmed to suit the look. In the
-  // dark there's no flash and nothing white, and it's quieter.
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  // ---------- Celebrating, when a puzzle is solved ----------
+  // The engine's party, with the confetti and fanfare from Buttons. In the
+  // dark, the confetti is softer and there's no flash.
+  const LENGTH = 3;   // seconds
   const isDark = () => lookNow() === 'dark';
-  let confetti = [];
-  function throwConfetti(n, x, y, burst) {
-    if (calm.matches) return;
-    const inks = [...new Set(puzzle.art.join('').replace(/[^A-Z]/g, ''))];
-    for (let i = 0; i < n; i++) {
-      const a = Math.random() * Math.PI * 2, v = burst * (0.3 + Math.random());
-      confetti.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - burst * 0.5, size: 6 + Math.random() * 7,
-        turn: Math.random() * 6, spin: (Math.random() - 0.5) * 8, ink: inks[Math.floor(Math.random() * inks.length)] });
+  let confetti = [], nextBurst = 0;
+  const SHAPES = ['circle', 'star', 'square'];
+  function burst(x, y) {
+    for (let i = 0; i < 26; i++) {
+      const a = Math.random() * Math.PI * 2, s = 3 + Math.random() * 9;
+      confetti.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 3, r: 6 + Math.random() * 10, life: 1,
+        hue: Math.floor(Math.random() * 360), shape: SHAPES[Math.floor(Math.random() * SHAPES.length)],
+        rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3 });
     }
   }
   const party = createParty({
-    goal: null, when: 'when you solve a puzzle',
-    fanfareVolume: () => (!sound ? 0 : isDark() ? 0.07 : 0.12),
-    text: { fill: () => colours.accent, stroke: () => colours.page, flash: () => (isDark() ? '' : '255,255,255') },
-    onStart() { throwConfetti(70, innerWidth / 2, innerHeight / 2, 340); },
+    goal: null, length: LENGTH,
+    fanfareVolume: () => (sound ? 0.16 : 0),
+    heading: 'Finishing a puzzle', label: 'Celebrate', about: 'Confetti and music when a picture is complete',
+    text: { words: 'Complete!', fill: () => colours.accent, stroke: () => colours.page, flash: () => (isDark() ? '' : '255,255,255') },
+    onStart() {
+      nextBurst = 0;
+      for (let i = 0; i < 6; i++) burst(innerWidth * (0.1 + Math.random() * 0.8), innerHeight * (0.1 + Math.random() * 0.5));
+    },
     onUpdate(dt, t) {
-      if (t < 2 && Math.random() < dt * 40) throwConfetti(1, innerWidth * Math.random(), -10, 60);
-      for (const c of confetti) {
-        c.vy += 420 * dt; c.vx *= 1 - dt; c.vy *= 1 - dt;
-        c.x += c.vx * dt; c.y += c.vy * dt; c.turn += c.spin * dt;
+      nextBurst -= dt;
+      if (t < LENGTH - 0.6 && nextBurst <= 0) {
+        burst(innerWidth * (0.05 + Math.random() * 0.9), innerHeight * (0.05 + Math.random() * 0.7));
+        nextBurst = 0.13;
       }
     },
-    onEnd() { confetti = []; },
   });
-  function drawParty() {
-    if (!party.active) return;
+  function stopCelebrating() { party.stop(); confetti = []; }
+  function drawConfetti(dt) {
+    const step = dt * 60;   // speeds are per frame, at 60 frames a second
+    confetti = confetti.filter(c => {
+      c.vy += 0.35 * step; c.x += c.vx * step; c.y += c.vy * step; c.rot += c.vr * step; c.life -= 0.016 * step;
+      return c.life > 0 && c.y < innerHeight + 40;
+    });
     for (const c of confetti) {
       ctx.save();
-      ctx.translate(c.x, c.y); ctx.rotate(c.turn);
-      ctx.fillStyle = artColour(c.ink);
-      ctx.fillRect(-c.size / 2, -c.size / 3, c.size, c.size / 1.5);
+      ctx.translate(c.x, c.y); ctx.rotate(c.rot);
+      ctx.globalAlpha = Math.min(1, c.life * 1.5);
+      ctx.fillStyle = isDark() ? `hsl(${c.hue} 60% 46%)` : `hsl(${c.hue} 95% 62%)`;
+      ctx.beginPath();
+      if (c.shape === 'circle') ctx.arc(0, 0, c.r, 0, 6.3);
+      else if (c.shape === 'square') ctx.rect(-c.r, -c.r, c.r * 2, c.r * 2);
+      else for (let i = 0; i < 10; i++) {
+        const r = c.r * 1.3 * (i % 2 ? 0.45 : 1), a = Math.PI / 5 * i;
+        ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.fill();
       ctx.restore();
     }
-    party.draw(ctx, innerWidth, innerHeight);
   }
 
   // ---------- Playing ----------
@@ -465,10 +480,10 @@
   let rowDone = [], colDone = [];
 
   // The puzzle that's open, so the game comes back to it after updating itself
-  const remember = id => { try { id ? sessionStorage.setItem('nonograms:open', id) : sessionStorage.removeItem('nonograms:open'); } catch (_) {} };
+  const remember = id => { try { id ? sessionStorage.setItem('squares:open', id) : sessionStorage.removeItem('squares:open'); } catch (_) {} };
 
   function openPuzzle(p, startAgain = false) {
-    party.stop();
+    stopCelebrating();
     puzzle = p;
     marks = savedMarks(p);
     finished = isSolved(p) && !marks && !startAgain;
@@ -483,7 +498,7 @@
     $('board').focus({ preventScroll: true });
   }
   function showList() {
-    party.stop();
+    stopCelebrating();
     puzzle = null; stroke = null;
     remember(null);
     $('board').hidden = $('play').hidden = true;
@@ -534,7 +549,7 @@
     progress[puzzle.id] = { solved: true };
     save('progress', progress);
     finished = true; at = null; undos = [];
-    shown = calm.matches ? 1 : 0;   // the colours spread across the board
+    shown = 0;   // the colours spread across the board
     if (!party.start()) chime();
     showBars();
     layout();
@@ -695,9 +710,10 @@
       if (shown < 1) shown = Math.min(1, shown + dt / 1.4);
       party.update(dt);
       draw();
-      drawParty();
+      drawConfetti(dt);
+      party.draw(ctx, innerWidth, innerHeight);
       last = 0;
-      if (shown < 1 || party.active) { last = now; redraw(); }
+      if (shown < 1 || party.active || confetti.length) { last = now; redraw(); }
     });
   }
   const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
@@ -787,7 +803,7 @@
 
   // ---------- Settings ----------
   createSettings({
-    title: 'Nonograms',
+    title: 'Squares',
     onOpen(body) {
       const section = html => {
         const el = document.createElement('div');
@@ -828,7 +844,7 @@
   // ---------- Off we go ----------
   showLook();
   let open = null;
-  try { open = sessionStorage.getItem('nonograms:open'); } catch (_) {}
+  try { open = sessionStorage.getItem('squares:open'); } catch (_) {}
   open = PUZZLES.find(p => p.id === open);
   if (open) openPuzzle(open); else showList();
 </script>

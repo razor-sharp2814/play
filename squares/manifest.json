@@ -1,6 +1,6 @@
 {
-  "name": "Nonograms",
-  "short_name": "Nonograms",
+  "name": "Squares",
+  "short_name": "Squares",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

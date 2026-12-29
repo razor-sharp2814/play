@@ -8,7 +8,7 @@
 //
 // Every puzzle must be solvable by logic alone, one line at a time, with no
 // guessing. The checks in _tests make sure of it, so run them after drawing:
-//   cd _tests && npm test nonograms
+//   cd _tests && npm test squares
 
 // Mid-tones, so they show up on a white page and on a black one. The game
 // dims them a little in the dark.

@@ -42,18 +42,18 @@ Your own photos, one at a time, with nothing to press by mistake.
 - Grown-ups press and hold the grey button in the top right for 3 seconds to make albums and choose pictures. On Android, the device's picker usually shows your Google Photos albums too.
 - Pictures are copied into the game on that device only, shrunk to screen size and with their hidden details (like where they were taken) left out. Nothing is uploaded.
 
-### Nonograms
+### Squares
 
-Picture puzzles. The numbers say how many squares in each row and column are filled in, and working it out uncovers a hidden picture. This one's for older children and grown-ups.
+Picture puzzles, also called nonograms. The numbers say how many squares in each row and column are filled in, and working it out uncovers a hidden picture. This one's for older children and grown-ups.
 
 - 16 puzzles to start with: 4 warm-ups (5 × 5), 7 small (10 × 10) and 5 bigger (15 × 15). They can all be solved by logic, with no guessing.
 - Choose **Fill** or **Cross**, then tap a square or slide along a line. With a mouse, the right button crosses. On a keyboard: arrow keys, Space to fill, X to cross, U to undo.
 - A proper dark mode: soft greys, with no glare and nothing pure white. The button next to the settings switches between light and dark, and to start with it matches the device. The settings, finished pictures and party all follow the look too.
 - **Check** rubs out any mistakes. Nothing points them out unless asked.
-- Solve a puzzle for a party, with confetti in the colours of the picture. It can be switched off in the settings, and so can the sounds.
+- Solve a puzzle and it's "Complete!", with the confetti and fanfare from Buttons (a bit softer in the dark). It can be switched off in the settings, and so can the sounds.
 - Puzzles are saved on the device as you go, so you can stop halfway through.
 
-The puzzles are drawn as letters in `nonograms/puzzles.js`, which explains how to add one.
+The puzzles are drawn as letters in `squares/puzzles.js`, which explains how to add one.
 
 ## Printables
 
@@ -102,7 +102,7 @@ Each game has its own folder, with everything that's special to it. The parts ev
 
 - `engine/core.js`: a sharp, full-screen canvas, and locking the screen down so little fingers can't zoom, scroll or select.
 - `engine/audio.js`: sound made from scratch (no sound files), with helpers for notes, noise and the party fanfare.
-- `engine/party.js`: the counter in the top left, and the party when it reaches 20. Each game adds its own fun to the party. Grown-ups can switch it off or change the number (10, 20, 40 or 80) in the settings, saved for each game on that device: a game adds this with `party.settings(body)`. A game can also start the party itself, at a moment of its choosing, with no counter (Nonograms does, when a puzzle is solved). It's optional: a game without a counter or party (like Pictures) just doesn't use it.
+- `engine/party.js`: the counter in the top left, and the party when it reaches 20. Each game adds its own fun to the party. Grown-ups can switch it off or change the number (10, 20, 40 or 80) in the settings, saved for each game on that device: a game adds this with `party.settings(body)`. A game can also start the party itself, at a moment of its choosing, with no counter (Squares does, when a puzzle is solved). It's optional: a game without a counter or party (like Pictures) just doesn't use it.
 - `engine/taps.js`: turning a palm, a fist or a handful of fingers landing together into one tap, so smashing the screen doesn't count ten times.
 - `engine/settings.js`: settings for grown-ups, behind a grey button in the top right that has to be held for 3 seconds with one finger (or the mouse, or Enter on a keyboard). A tap or a palm does nothing. Every game calls `createSettings()`, and can add its own settings. All of them end with the same About part: the version number, a **Refresh app** button, an email address for help, and links to this site, Razor Sharp and the legal pages.
 - `engine/engine.css`: the shared page and counter styles.
