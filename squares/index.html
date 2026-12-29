@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#17161c"> <!-- changes with the look -->
+<meta name="mobile-web-app-capable" content="yes">
+<title>Squares</title>
+<!-- Link previews (Slack, WhatsApp, Messages and so on). Make the picture
+     with: cd _tests && npm run previews -->
+<meta name="description" content="Find the hidden picture using the numbers. 16 picture puzzles (also called nonograms), from quick warm-ups to bigger ones.">
+<meta name="author" content="Kerri Sharp">
+<link rel="canonical" href="https://play.razorsharp.digital/squares/">
+<meta property="og:site_name" content="Games made by Razor Sharp">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_GB">
+<meta property="og:title" content="Squares">
+<meta property="og:description" content="Find the hidden picture, one square at a time">
+<meta property="og:url" content="https://play.razorsharp.digital/squares/">
+<meta property="og:image" content="https://play.razorsharp.digital/squares/preview.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Squares. Find the hidden picture, one square at a time">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Squares">
+<meta name="twitter:description" content="Find the hidden picture, one square at a time">
+<meta name="twitter:image" content="https://play.razorsharp.digital/squares/preview.png">
+<meta name="twitter:image:alt" content="Squares. Find the hidden picture, one square at a time">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "VideoGame",
+      "@id": "https://play.razorsharp.digital/squares/#game",
+      "name": "Squares",
+      "description": "Find the hidden picture using the numbers. 16 picture puzzles (also called nonograms), from quick warm-ups to bigger ones.",
+      "url": "https://play.razorsharp.digital/squares/",
+      "image": "https://play.razorsharp.digital/squares/icon-512.png",
+      "applicationCategory": "GameApplication",
+      "operatingSystem": "Any (runs in a web browser)",
+      "gamePlatform": "Web browser",
+      "playMode": "SinglePlayer",
+      "inLanguage": "en-GB",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "GBP"
+      },
+      "author": {
+        "@id": "https://www.razorsharp.digital/#organization"
+      },
+      "publisher": {
+        "@id": "https://www.razorsharp.digital/#organization"
+      },
+      "isPartOf": {
+        "@id": "https://play.razorsharp.digital/#website"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Games by Razor Sharp",
+          "item": "https://play.razorsharp.digital/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Squares",
+          "item": "https://play.razorsharp.digital/squares/"
+        }
+      ]
+    },
+    {
+      "@type": "Organization",
+      "@id": "https://www.razorsharp.digital/#organization",
+      "name": "Razor Sharp",
+      "url": "https://www.razorsharp.digital",
+      "logo": "https://www.razorsharp.digital/meta/index.png",
+      "founder": {
+        "@type": "Person",
+        "name": "Kerri Sharp",
+        "url": "https://www.razorsharp.digital/about"
+      },
+      "sameAs": [
+        "https://www.linkedin.com/company/razor-sharp-2814/",
+        "https://www.facebook.com/razorsharp2814/"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://play.razorsharp.digital/#website",
+      "name": "Games made by Razor Sharp",
+      "url": "https://play.razorsharp.digital/",
+      "inLanguage": "en-GB",
+      "publisher": {
+        "@id": "https://www.razorsharp.digital/#organization"
+      }
+    }
+  ]
+}
+</script>
+<script>
+  // Set the look before anything is drawn, so opening the game at night never
+  // flashes white. (The rest of the theme code is in the game's script below.)
+  (function () {
+    var look = 'auto', root = document.documentElement;
+    try { look = localStorage.getItem('squares:look') || 'auto'; } catch (_) {}
+    if (['light', 'dark'].indexOf(look) < 0) look = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    root.dataset.look = look;
+    root.style.background = { light: '#faf5ff', dark: '#17161c' }[look];
+  })();
+</script>
+<link rel="stylesheet" href="../engine/engine.css">
+<style>
+  /* ---------- The two looks ----------
+     Dark is drawn on purpose, not a light page turned inside out.
+     The game board, the pages and the settings all use these colours.
+       light: for daytime
+       dark:  soft greys, with nothing pure white and nothing glaring */
+  :root[data-look="light"] {
+    color-scheme: light;
+    --page: #faf5ff; --dots: #e9d5ff; --card: #ffffff; --edge: #d3cadf;
+    --text: #27272a; --soft: #5b5666;
+    --line: #ddd6e6; --line-5: #8d8499;      /* thin lines, and one every 5 squares */
+    --fill: #3a3642; --cross: #938b9f; --done: #8a8295; --guide: #f1e8fb;
+    --accent: #7e3fc4; --on-accent: #ffffff;
+    --danger: #b3261e;
+    --art-r: 1; --art-g: 1; --art-b: 1;      /* how bright finished pictures are */
+  }
+  :root[data-look="dark"] {
+    color-scheme: dark;
+    --page: #17161c; --dots: #25232d; --card: #211f29; --edge: #3b3747;
+    --text: #d5d0df; --soft: #a39db1;
+    --line: #34313f; --line-5: #686177;
+    --fill: #a897cf; --cross: #7c758d; --done: #77708a; --guide: #2b2836;
+    --accent: #6cc3a0; --on-accent: #14201b;
+    --danger: #e58a84;
+    --art-r: 0.84; --art-g: 0.84; --art-b: 0.86;
+  }
+
+  body { background: var(--page); color: var(--text); font: 600 18px/1.4 Raleway, system-ui, sans-serif; font-variant-numeric: lining-nums; }
+  [hidden] { display: none !important; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  :focus { outline: none; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  /* The shared settings, in the same look as the game (they'd otherwise follow
+     the device, and could open bright white in the middle of the night) */
+  :root .gs-panel {
+    --gs-bg: var(--page); --gs-dots: var(--dots); --gs-text: var(--text); --gs-soft: var(--soft);
+    --gs-ink: var(--edge); --gs-card: var(--card); --gs-line: var(--edge);
+    --gs-button: var(--accent); --gs-on-button: var(--on-accent); --gs-button-hover: var(--accent);
+    --gs-hover: var(--guide); --gs-accent: var(--accent); --gs-danger: var(--danger);
+  }
+  :root .gs-switch::before { background: var(--soft); }
+  :root .gs-switch:checked::before { background: var(--on-accent); }
+  :root .gs-button.gs-danger.gs-sure { color: var(--page); }
+  :root .gs-hold, :root .gs-hold:hover { background: var(--guide); color: var(--soft); }
+  :root .gs-hold-ring { stroke: var(--accent); }
+  :root .gs-hold:focus-visible { outline-color: var(--accent); }
+  :root .gs-hold-hint { background: var(--card); color: var(--text); border: 1px solid var(--edge); z-index: 5; }
+
+  /* Look button, next to the settings button */
+  #look {
+    position: fixed; z-index: 20;
+    top: calc(env(safe-area-inset-top, 0px) + 10px);
+    right: calc(env(safe-area-inset-right, 0px) + 76px);
+    width: 56px; height: 56px; padding: 15px; box-sizing: border-box;
+    border: 0; border-radius: 50%; background: var(--guide); color: var(--soft);
+  }
+  svg.icon { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ---------- Choosing a puzzle ---------- */
+  #list {
+    position: fixed; inset: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; outline: none;
+    background: radial-gradient(var(--dots) 1.5px, transparent 1.6px) 0 0 / 24px 24px var(--page);
+    padding: calc(env(safe-area-inset-top, 0px) + 18px) calc(env(safe-area-inset-right, 0px) + 16px) calc(env(safe-area-inset-bottom, 0px) + 40px) calc(env(safe-area-inset-left, 0px) + 16px);
+  }
+  #list > * { max-width: 720px; margin-left: auto; margin-right: auto; }
+  #list h1 { margin-top: 0; margin-bottom: 26px; padding-right: 132px; font-size: clamp(22px, 6.4vw, 30px); line-height: 40px; font-weight: 700; }
+  #list h2 { margin-top: 32px; margin-bottom: 12px; font-size: 20px; font-weight: 700; }
+  #list h2 small { margin-left: 6px; color: var(--soft); font-size: 16px; font-weight: 600; }
+  #list p { margin-top: 0; margin-bottom: 0; color: var(--soft); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 14px; }
+  .tile {
+    display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 8px 10px;
+    background: var(--card); border: 2px solid var(--edge); border-radius: 16px;
+    font-size: 15px; line-height: 1.25; touch-action: pan-y;
+  }
+  .tile canvas { width: 72px; height: 72px; }
+  .tile span { min-height: 2.5em; display: grid; place-items: center; }
+  .tile:active { transform: scale(0.97); }
+  @media (hover: hover) and (pointer: fine) { .tile:hover { border-color: var(--accent); } }
+
+  /* ---------- Playing ----------
+     The board is drawn on the canvas, in the gap (#space) between the bars. */
+  #board { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+  #board:focus-visible { outline: none; }   /* the keyboard's square is marked on the board instead */
+  #play {
+    position: fixed; inset: 0; pointer-events: none;
+    display: grid; grid-template: auto 1fr auto / 1fr;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  }
+  #play button { pointer-events: auto; touch-action: none; }
+  #top { display: flex; align-items: center; gap: 10px; height: 56px; padding: 10px 142px 10px 10px; }
+  #back { flex: none; width: 56px; height: 56px; padding: 15px; box-sizing: border-box; border: 0; border-radius: 50%; background: var(--guide); color: var(--soft); }
+  #name { margin: 0; min-width: 0; font-size: 18px; line-height: 1.2; font-weight: 700; }
+  #name small { display: block; color: var(--soft); font-size: 15px; font-weight: 600; }
+  #tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 10px 12px 16px; }
+  .group { display: flex; gap: 10px; }
+  .tool {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    width: 64px; height: 60px; padding: 0; border: 2px solid var(--edge); border-radius: 16px;
+    background: var(--card); color: var(--soft); font-size: 14px; line-height: 1.2;
+  }
+  .tool svg.icon { width: 24px; height: 24px; }
+  .tool[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .tool:disabled { opacity: 0.45; cursor: default; }
+  .wide { min-height: 52px; padding: 8px 22px; border: 2px solid var(--edge); border-radius: 999px; background: var(--card); }
+  .wide.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  /* A phone on its side: tools down the right, so the board keeps its height */
+  @media (orientation: landscape) and (max-height: 520px) {
+    #play { grid-template: 76px 1fr / 1fr auto; }
+    #space { grid-row: 1 / 3; grid-column: 1; margin-left: 76px; }
+    #top { grid-row: 1; grid-column: 1; padding-right: 0; align-items: flex-start; }
+    #name { display: none; }
+    #tools { grid-row: 2; grid-column: 2; flex-direction: column; flex-wrap: nowrap; justify-content: flex-start; padding: 6px 10px; }
+    .group { gap: 8px; justify-content: center; }
+    #tools { gap: 8px; }
+    .tool { height: 54px; }
+  }
+
+  #toast {
+    position: fixed; z-index: 30; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 104px); transform: translateX(-50%);
+    width: max-content; max-width: calc(100vw - 48px); box-sizing: border-box; padding: 10px 18px; border-radius: 999px; text-align: center;
+    background: var(--card); border: 2px solid var(--edge); color: var(--text); font-size: 16px;
+    opacity: 0; transition: opacity 0.2s; pointer-events: none;
+  }
+  #toast.on { opacity: 1; }
+  .hear { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  /* Choosing a look, in the settings */
+  .look-row input {
+    -webkit-appearance: none; appearance: none; flex: none; width: 26px; height: 26px; margin: 0; cursor: pointer;
+    border: 2px solid var(--soft); border-radius: 50%; background: var(--card);
+  }
+  .look-row input:checked { border-color: var(--accent); background: radial-gradient(var(--accent) 48%, transparent 52%) var(--card); }
+  .look-row:has(input:checked) { border-color: var(--accent); }
+</style>
+</head>
+<body>
+<!-- data-unlocked: these can be scrolled, or used from a keyboard (see lockDown in engine/core.js) -->
+<main id="list" data-unlocked tabindex="-1"></main>
+
+<canvas id="board" data-unlocked tabindex="0" role="application" aria-describedby="keys" hidden></canvas>
+<section id="play" data-unlocked hidden>
+  <div id="top">
+    <button type="button" id="back" aria-label="All puzzles"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h1 id="name"></h1>
+  </div>
+  <div id="space"></div>
+  <div id="tools">
+    <div class="group playing">
+      <button type="button" class="tool" id="fill" aria-pressed="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" fill="currentColor"/></svg>Fill</button>
+      <button type="button" class="tool" id="cross" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Cross</button>
+    </div>
+    <div class="group playing">
+      <button type="button" class="tool" id="undo"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10H9"/></svg>Undo</button>
+      <button type="button" class="tool" id="check"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>Check</button>
+      <button type="button" class="tool" id="clear"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>Clear</button>
+    </div>
+    <div class="group finished">
+      <button type="button" class="wide" id="again">Play again</button>
+      <button type="button" class="wide main" id="next">Next puzzle</button>
+    </div>
+  </div>
+</section>
+<button type="button" id="look" data-unlocked></button>
+<div id="toast" role="status"></div>
+<div id="hear" class="hear" aria-live="polite"></div>
+<div id="keys" class="hear">Arrow keys to move, Space to fill, X to cross, U to undo, Escape for all puzzles.</div>
+
+<script type="module">
+  // The engine does the shared work (see engine/). There's no counter: the
+  // engine's party is for solving a puzzle.
+  import { startGame, keepAwake, fitCanvas } from '../engine/core.js';
+  import { audio, ensureAudio, tone } from '../engine/audio.js';
+  import { createParty } from '../engine/party.js';
+  import { createSettings } from '../engine/settings.js';
+  import { GROUPS, PUZZLES, INKS, PAPERS, runs } from './puzzles.js';
+
+  startGame();
+  const $ = id => document.getElementById(id);
+
+  // ---------- Saved on the device ----------
+  // Browser storage can be blocked or cleared, so the game carries on without.
+  const load = (key, fallback) => { try { return JSON.parse(localStorage.getItem(`squares:${key}`)) ?? fallback; } catch (_) { return fallback; } };
+  const save = (key, value) => { try { localStorage.setItem(`squares:${key}`, JSON.stringify(value)); } catch (_) {} };
+  // progress[id] = { marks: '0120…', solved: true }. marks has a number for
+  // each square (0 nothing, 1 filled, 2 crossed), and goes once it's solved.
+  let progress = load('progress', {});
+  let sound = load('sound', true);
+  const isSolved = p => !!(progress[p.id] && progress[p.id].solved);
+  const savedMarks = p => {
+    const m = progress[p.id] && progress[p.id].marks;
+    return typeof m === 'string' && m.length === p.w * p.h ? [...m].map(Number) : null;
+  };
+
+  // ---------- Looks: light and dark ----------
+  const LOOKS = {
+    light: ['Light', 'For daytime', '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/>'],
+    dark: ['Dark', 'Soft greys, with no glare', '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>'],
+  };
+  const deviceDark = matchMedia('(prefers-color-scheme: dark)');
+  // Kept as plain text, as the script at the top of the page reads it too
+  let look = 'auto';
+  try { look = localStorage.getItem('squares:look') || 'auto'; } catch (_) {}
+  if (!LOOKS[look]) look = 'auto';
+  const lookNow = () => (LOOKS[look] ? look : deviceDark.matches ? 'dark' : 'light');
+  let colours = {};
+  function showLook() {
+    const root = document.documentElement, now = lookNow();
+    root.dataset.look = now;
+    const css = getComputedStyle(root);
+    colours = Object.fromEntries(['page', 'card', 'text', 'line', 'line-5', 'fill', 'cross', 'done', 'guide', 'accent', 'art-r', 'art-g', 'art-b']
+      .map(n => [n, css.getPropertyValue(`--${n}`).trim()]));
+    root.style.background = colours.page;
+    document.querySelector('meta[name="theme-color"]').content = colours.page;
+    $('look').innerHTML = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${LOOKS[now][2]}</svg>`;
+    $('look').setAttribute('aria-label', `Look: ${LOOKS[now][0]}. Change`);
+    if (puzzle) redraw(); else showTiles();
+  }
+  function setLook(next) {
+    look = next;
+    try { localStorage.setItem('squares:look', look); } catch (_) {}
+    showLook();
+  }
+  deviceDark.addEventListener('change', () => { if (look === 'auto') showLook(); });
+  $('look').addEventListener('click', () => {
+    const next = lookNow() === 'dark' ? 'light' : 'dark';
+    setLook(next);
+    toast(LOOKS[next][0]);
+  });
+  // A colour from a finished picture, dimmed to suit the look
+  const artColour = letter => {
+    const hex = INKS[letter] || PAPERS[letter];
+    if (!hex) return null;
+    const part = (i, dim) => Math.round(parseInt(hex.slice(i, i + 2), 16) * dim);
+    return `rgb(${part(1, colours['art-r'])}, ${part(3, colours['art-g'])}, ${part(5, colours['art-b'])})`;
+  };
+
+  let toastTimer;
+  function toast(text) {
+    $('toast').textContent = text;
+    $('toast').classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => $('toast').classList.remove('on'), 2200);
+  }
+
+  // ---------- Sound: quiet and soft ----------
+  document.addEventListener('pointerdown', () => { if (sound) ensureAudio(); keepAwake(); }, true);   // devices only allow sound after a tap
+  const note = (f, start, len, vol) => { if (sound && audio) tone('sine', f, f, start, len, vol); };
+  const tick = value => note(value === 1 ? 440 : value === 2 ? 330 : 262, 0, 0.07, 0.05);
+  // for finishing with the celebration switched off
+  const chime = () => [392, 494, 587, 784].forEach((f, i) => note(f, 0.1 + i * 0.14, 0.7, 0.06));
+
+  // ---------- Choosing a puzzle ----------
+  function showTiles() {
+    const list = $('list'), top = list.scrollTop, done = PUZZLES.filter(isSolved).length;
+    const focused = document.activeElement && document.activeElement.dataset.id;
+    list.innerHTML = `<h1>Squares</h1><p>${done ? `${done} of ${PUZZLES.length} pictures found` : 'Use the numbers to find the hidden picture. Each one says how many squares in a row are filled in, in order.'}</p>`;
+    for (const g of GROUPS) {
+      const { w, h } = g.puzzles[0];
+      list.insertAdjacentHTML('beforeend', `<h2>${g.name} <small>${w} × ${h}</small></h2><div class="tiles"></div>`);
+      for (const p of g.puzzles) {
+        const tile = document.createElement('button');
+        tile.type = 'button'; tile.className = 'tile'; tile.dataset.id = p.id;
+        const marks = savedMarks(p), started = marks && marks.some(Boolean);
+        tile.innerHTML = `<canvas width="144" height="144"></canvas><span>${isSolved(p) ? p.name : `Puzzle ${p.number}`}</span>`;
+        tile.setAttribute('aria-label', isSolved(p) ? `${p.name}, finished` : `Puzzle ${p.number}${started ? ', started' : ''}`);
+        drawTile(tile.querySelector('canvas'), p, marks);
+        tile.addEventListener('click', () => openPuzzle(p));
+        list.lastElementChild.append(tile);
+        if (focused === p.id) tile.focus({ preventScroll: true });
+      }
+    }
+    list.scrollTop = top;
+  }
+  // A finished picture, or what's been filled in so far
+  function drawTile(canvas, p, marks) {
+    const g = canvas.getContext('2d'), s = canvas.width / Math.max(p.w, p.h);
+    const fill = (i, colour) => {
+      const x = i % p.w, y = Math.floor(i / p.w);
+      g.fillStyle = colour;
+      g.fillRect(Math.round(x * s), Math.round(y * s), Math.round((x + 1) * s) - Math.round(x * s), Math.round((y + 1) * s) - Math.round(y * s));
+    };
+    if (isSolved(p)) return p.art.join('').split('').forEach((c, i) => { const a = artColour(c); if (a) fill(i, a); });
+    g.fillStyle = colours.guide;
+    g.beginPath(); g.rect(0, 0, 144, 144); g.fill();
+    if (marks && marks.includes(1)) return marks.forEach((m, i) => { if (m === 1) fill(i, colours.fill); });
+    g.fillStyle = colours.cross;
+    g.font = '600 72px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('?', 72, 76);
+  }
+
+  // ---------- Celebrating, when a puzzle is solved ----------
+  // The engine's party, with the confetti and fanfare from Buttons. In the
+  // dark, the confetti is softer and there's no flash.
+  const LENGTH = 3;   // seconds
+  const isDark = () => lookNow() === 'dark';
+  let confetti = [], nextBurst = 0;
+  const SHAPES = ['circle', 'star', 'square'];
+  function burst(x, y) {
+    for (let i = 0; i < 26; i++) {
+      const a = Math.random() * Math.PI * 2, s = 3 + Math.random() * 9;
+      confetti.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 3, r: 6 + Math.random() * 10, life: 1,
+        hue: Math.floor(Math.random() * 360), shape: SHAPES[Math.floor(Math.random() * SHAPES.length)],
+        rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3 });
+    }
+  }
+  const party = createParty({
+    goal: null, length: LENGTH,
+    fanfareVolume: () => (sound ? 0.16 : 0),
+    heading: 'Finishing a puzzle', label: 'Celebrate', about: 'Confetti and music when a picture is complete',
+    text: { words: 'Complete!', fill: () => colours.accent, stroke: () => colours.page, flash: () => (isDark() ? '' : '255,255,255') },
+    onStart() {
+      nextBurst = 0;
+      for (let i = 0; i < 6; i++) burst(innerWidth * (0.1 + Math.random() * 0.8), innerHeight * (0.1 + Math.random() * 0.5));
+    },
+    onUpdate(dt, t) {
+      nextBurst -= dt;
+      if (t < LENGTH - 0.6 && nextBurst <= 0) {
+        burst(innerWidth * (0.05 + Math.random() * 0.9), innerHeight * (0.05 + Math.random() * 0.7));
+        nextBurst = 0.13;
+      }
+    },
+  });
+  function stopCelebrating() { party.stop(); confetti = []; }
+  function drawConfetti(dt) {
+    const step = dt * 60;   // speeds are per frame, at 60 frames a second
+    confetti = confetti.filter(c => {
+      c.vy += 0.35 * step; c.x += c.vx * step; c.y += c.vy * step; c.rot += c.vr * step; c.life -= 0.016 * step;
+      return c.life > 0 && c.y < innerHeight + 40;
+    });
+    for (const c of confetti) {
+      ctx.save();
+      ctx.translate(c.x, c.y); ctx.rotate(c.rot);
+      ctx.globalAlpha = Math.min(1, c.life * 1.5);
+      ctx.fillStyle = isDark() ? `hsl(${c.hue} 60% 46%)` : `hsl(${c.hue} 95% 62%)`;
+      ctx.beginPath();
+      if (c.shape === 'circle') ctx.arc(0, 0, c.r, 0, 6.3);
+      else if (c.shape === 'square') ctx.rect(-c.r, -c.r, c.r * 2, c.r * 2);
+      else for (let i = 0; i < 10; i++) {
+        const r = c.r * 1.3 * (i % 2 ? 0.45 : 1), a = Math.PI / 5 * i;
+        ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  // ---------- Playing ----------
+  let puzzle = null;      // the puzzle being played, or null on the list
+  let marks = [];         // for each square: 0 nothing, 1 filled, 2 crossed
+  let finished = false;   // showing the finished picture
+  let shown = 1;          // how far the picture has appeared, 0 to 1
+  let tool = 1;           // what a tap does: 1 fill, 2 cross
+  let undos = [];         // each one is a list of [square, what it was]
+  let stroke = null;      // the squares being drawn on now
+  let at = null;          // the square under the finger, mouse or keyboard
+  let byKeyboard = false;
+  let rowDone = [], colDone = [];
+
+  // The puzzle that's open, so the game comes back to it after updating itself
+  const remember = id => { try { id ? sessionStorage.setItem('squares:open', id) : sessionStorage.removeItem('squares:open'); } catch (_) {} };
+
+  function openPuzzle(p, startAgain = false) {
+    stopCelebrating();
+    puzzle = p;
+    marks = savedMarks(p);
+    finished = isSolved(p) && !marks && !startAgain;
+    if (!marks) marks = finished ? [...p.answer] : Array(p.w * p.h).fill(0);
+    shown = 1; undos = []; stroke = null; at = null; byKeyboard = false;
+    remember(p.id);
+    $('list').hidden = true;
+    $('board').hidden = $('play').hidden = false;
+    setTool(1);
+    showBars();
+    layout();
+    $('board').focus({ preventScroll: true });
+  }
+  function showList() {
+    stopCelebrating();
+    puzzle = null; stroke = null;
+    remember(null);
+    $('board').hidden = $('play').hidden = true;
+    $('list').hidden = false;
+    showTiles();
+    $('list').focus({ preventScroll: true });
+  }
+  const nextPuzzle = () => {
+    const i = PUZZLES.indexOf(puzzle);
+    return [...PUZZLES.slice(i + 1), ...PUZZLES.slice(0, i)].find(p => !isSolved(p));
+  };
+  function showBars() {
+    const size = document.createElement('small');
+    size.textContent = `${puzzle.w} × ${puzzle.h}`;
+    $('name').replaceChildren(finished ? puzzle.name : `Puzzle ${puzzle.number}`, size);
+    $('board').setAttribute('aria-label', finished ? `Finished picture: ${puzzle.name}` : `Puzzle ${puzzle.number}, ${puzzle.w} by ${puzzle.h}`);
+    document.querySelectorAll('.playing').forEach(e => { e.hidden = finished; });
+    document.querySelectorAll('.finished').forEach(e => { e.hidden = !finished; });
+    $('next').textContent = nextPuzzle() ? 'Next puzzle' : 'All puzzles';
+    $('undo').disabled = !undos.length;
+    $('clear').disabled = !marks.some(Boolean);
+  }
+  function setTool(t) {
+    tool = t;
+    $('fill').setAttribute('aria-pressed', t === 1);
+    $('cross').setAttribute('aria-pressed', t === 2);
+  }
+
+  // Changes to squares are gathered into a step, then finished off here:
+  // remembered for undo, saved, and checked against the clues.
+  function change(step, i, value) {
+    if (marks[i] === value) return;
+    step.push([i, marks[i]]);
+    marks[i] = value;
+  }
+  function finishStep(step) {
+    if (step.length) undos.push(step);
+    keepProgress();
+  }
+  function keepProgress() {
+    if (marks.every((m, i) => (m === 1) === (puzzle.answer[i] === 1))) return win();
+    progress[puzzle.id] = { ...progress[puzzle.id], marks: marks.join('') };
+    save('progress', progress);
+    showBars();
+    redraw();
+  }
+  function win() {
+    progress[puzzle.id] = { solved: true };
+    save('progress', progress);
+    finished = true; at = null; undos = [];
+    shown = 0;   // the colours spread across the board
+    if (!party.start()) chime();
+    showBars();
+    layout();
+    $('hear').textContent = `Finished! It's: ${puzzle.name}`;
+  }
+
+  $('back').addEventListener('click', showList);
+  $('fill').addEventListener('click', () => setTool(1));
+  $('cross').addEventListener('click', () => setTool(2));
+  $('undo').addEventListener('click', undo);
+  function undo() {
+    const step = undos.pop();
+    if (!step) return;
+    step.reverse().forEach(([i, was]) => { marks[i] = was; });
+    keepProgress();
+  }
+  // Clearing can be undone, so there's no need for an "are you sure?"
+  $('clear').addEventListener('click', () => {
+    const step = [];
+    marks.forEach((_, i) => change(step, i, 0));
+    finishStep(step);
+    toast('Cleared. Undo brings it back');
+  });
+  // Mistakes are only pointed out when asked for, and just get rubbed out
+  $('check').addEventListener('click', () => {
+    const step = [];
+    marks.forEach((m, i) => { if (m && (m === 1) !== (puzzle.answer[i] === 1)) change(step, i, 0); });
+    finishStep(step);
+    toast(!step.length ? 'No mistakes so far' : step.length === 1 ? '1 mistake, rubbed out' : `${step.length} mistakes, rubbed out`);
+  });
+  $('again').addEventListener('click', () => openPuzzle(puzzle, true));
+  $('next').addEventListener('click', () => { const n = nextPuzzle(); n ? openPuzzle(n) : showList(); });
+
+  // ---------- Drawing with a finger or mouse ----------
+  // The first square decides what the whole stroke does (fill, cross or rub
+  // out), and it only changes squares that were the same as the first, so
+  // sliding past never spoils what's already there. Strokes stay in one row or
+  // column. With a mouse, the right button crosses.
+  const board = $('board');
+  function squareAt(ev) {
+    const x = Math.floor((ev.clientX - box.x) / box.s), y = Math.floor((ev.clientY - box.y) / box.s);
+    return { x, y, inside: x >= 0 && y >= 0 && x < puzzle.w && y < puzzle.h };
+  }
+  function paint(x, y) {
+    const i = y * puzzle.w + x;
+    if (marks[i] !== stroke.from) return;
+    change(stroke.step, i, stroke.to);
+    tick(stroke.to);
+  }
+  board.addEventListener('pointerdown', ev => {
+    if (finished || stroke) return;                   // one finger at a time
+    if (ev.pointerType === 'mouse' && ev.button === 1) return;
+    const sq = squareAt(ev);
+    if (!sq.inside) return;
+    try { board.setPointerCapture(ev.pointerId); } catch (_) {}
+    const from = marks[sq.y * puzzle.w + sq.x];
+    stroke = { id: ev.pointerId, start: sq, last: sq, along: null, from, to: from ? 0 : ev.button === 2 ? 2 : tool, step: [] };
+    byKeyboard = false;
+    at = sq;
+    paint(sq.x, sq.y);
+    redraw();
+  });
+  board.addEventListener('pointermove', ev => {
+    if (finished) return;
+    const sq = squareAt(ev);
+    if (!stroke) {
+      if (ev.pointerType !== 'mouse') return;
+      // a mouse left lying on the board doesn't take over from the keyboard
+      if (byKeyboard && (!sq.inside || (!ev.movementX && !ev.movementY))) return;
+      byKeyboard = false;
+      const next = sq.inside ? sq : null;
+      if ((next && next.x) !== (at && at.x) || (next && next.y) !== (at && at.y)) { at = next; redraw(); }
+      return;
+    }
+    if (ev.pointerId !== stroke.id) return;
+    let x = Math.max(0, Math.min(puzzle.w - 1, sq.x)), y = Math.max(0, Math.min(puzzle.h - 1, sq.y));
+    if (!stroke.along && (x !== stroke.start.x || y !== stroke.start.y)) {
+      stroke.along = Math.abs(x - stroke.start.x) >= Math.abs(y - stroke.start.y) ? 'row' : 'column';
+    }
+    if (stroke.along === 'row') y = stroke.start.y; else x = stroke.start.x;
+    // fill in any squares a quick slide skipped over
+    while (stroke.last.x !== x || stroke.last.y !== y) {
+      stroke.last = { x: stroke.last.x + Math.sign(x - stroke.last.x), y: stroke.last.y + Math.sign(y - stroke.last.y) };
+      paint(stroke.last.x, stroke.last.y);
+    }
+    at = stroke.last;
+    redraw();
+  });
+  const endStroke = ev => {
+    if (!stroke || ev.pointerId !== stroke.id) return;
+    const { step } = stroke;
+    stroke = null;
+    if (ev.pointerType !== 'mouse') at = null;
+    finishStep(step);
+  };
+  board.addEventListener('pointerup', endStroke);
+  board.addEventListener('pointercancel', endStroke);
+  board.addEventListener('pointerleave', () => { if (!stroke && !byKeyboard && at) { at = null; redraw(); } });
+  board.addEventListener('contextmenu', ev => ev.preventDefault());
+  board.addEventListener('touchmove', ev => ev.preventDefault(), { passive: false });
+
+  // ---------- Drawing with a keyboard ----------
+  const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  $('play').addEventListener('keydown', ev => { if (ev.key === 'Escape') showList(); });
+  board.addEventListener('keydown', ev => {
+    const key = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key;
+    if (key === 'Escape') return showList();
+    if (finished || stroke) return;
+    if (key === 'u' && !ev.ctrlKey && !ev.metaKey || key === 'z' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); return undo(); }
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    const arrow = ARROWS[key], value = key === ' ' || key === 'Enter' ? 1 : key === 'x' ? 2 : 0;
+    if (!arrow && !value) return;
+    ev.preventDefault();
+    byKeyboard = true;
+    if (!at) at = { x: 0, y: 0 };
+    else if (arrow) at = { x: (at.x + arrow[0] + puzzle.w) % puzzle.w, y: (at.y + arrow[1] + puzzle.h) % puzzle.h };
+    const i = at.y * puzzle.w + at.x;
+    if (value) {
+      const step = [];
+      change(step, i, marks[i] ? 0 : value);
+      if (sound) ensureAudio();
+      tick(marks[i]);
+      finishStep(step);
+      if (finished) return;
+    }
+    $('hear').textContent = `Row ${at.y + 1}, column ${at.x + 1}, ${['empty', 'filled', 'crossed'][marks[i]]}. Row clue ${puzzle.rowClues[at.y].join(' ')}, column clue ${puzzle.colClues[at.x].join(' ')}`;
+    redraw();
+  });
+
+  // ---------- Drawing the board ----------
+  const box = { x: 0, y: 0, s: 20 };   // the grid's top left corner, and the size of a square
+  const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+  // How much room the clues need, in squares: numbers side by side for rows,
+  // and stacked for columns
+  const WIDE = n => (n > 9 ? 1.05 : 0.68), TALL = 0.82;
+  const ctx = fitCanvas(board, () => { if (puzzle) layout(); });
+  function layout() {
+    const space = $('space').getBoundingClientRect(), pad = 10;
+    const left = finished ? 0 : Math.max(...puzzle.rowClues.map(c => c.reduce((t, n) => t + WIDE(n), 0.25)));
+    const top = finished ? 0 : Math.max(...puzzle.colClues.map(c => c.length * TALL + 0.2));
+    const s = Math.floor(Math.min(52, (space.width - pad * 2) / (puzzle.w + left), (space.height - pad) / (puzzle.h + top)));
+    box.s = s;
+    box.x = Math.round(space.left + (space.width - s * (puzzle.w - left)) / 2);
+    box.y = Math.round(space.top + (space.height - s * (puzzle.h - top)) / 2);
+    board.dataset.grid = `${box.x} ${box.y} ${box.s}`;   // for the checks in _tests
+    redraw();
+  }
+
+  let waiting = false, last = 0;
+  // Only draws when something changes, which is kinder to the battery
+  function redraw() {
+    if (waiting) return;
+    waiting = true;
+    requestAnimationFrame(now => {
+      waiting = false;
+      if (!puzzle) return;
+      const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
+      if (shown < 1) shown = Math.min(1, shown + dt / 1.4);
+      party.update(dt);
+      draw();
+      drawConfetti(dt);
+      party.draw(ctx, innerWidth, innerHeight);
+      last = 0;
+      if (shown < 1 || party.active || confetti.length) { last = now; redraw(); }
+    });
+  }
+  const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+  function draw() {
+    const { w, h } = puzzle, { x: X, y: Y, s } = box, c = colours;
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    ctx.fillStyle = c.card;
+    ctx.fillRect(X, Y, w * s, h * s);
+    if (finished) return drawPicture();
+
+    const filled = marks.map(m => (m === 1 ? 1 : 0));
+    rowDone = puzzle.rowClues.map((clue, y) => same(clue, runs(puzzle.row(y, filled))));
+    colDone = puzzle.colClues.map((clue, x) => same(clue, runs(puzzle.col(x, filled))));
+
+    // A soft band along the row and column being worked on
+    if (at) {
+      ctx.fillStyle = c.guide;
+      ctx.fillRect(X, Y + at.y * s, w * s, s);
+      ctx.fillRect(X + at.x * s, Y, s, h * s);
+    }
+
+    // Clues, fading once their line adds up
+    ctx.font = `600 ${Math.max(11, Math.round(s * 0.58))}px ${FONT}`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const clueColour = (done, here) => (here ? c.accent : done ? c.done : c.text);
+    puzzle.rowClues.forEach((clue, y) => {
+      ctx.fillStyle = clueColour(rowDone[y], at && at.y === y);
+      let x = X - s * 0.2;
+      [...clue].reverse().forEach(n => { ctx.fillText(n, x - WIDE(n) * s / 2, Y + (y + 0.54) * s); x -= WIDE(n) * s; });
+    });
+    puzzle.colClues.forEach((clue, x) => {
+      ctx.fillStyle = clueColour(colDone[x], at && at.x === x);
+      [...clue].reverse().forEach((n, i) => ctx.fillText(n, X + (x + 0.5) * s, Y - s * 0.1 - (i + 0.5) * TALL * s));
+    });
+
+    // Lines, with a stronger one every 5 squares
+    const lines = (colour, thick, wanted) => {
+      ctx.fillStyle = colour;
+      for (let x = 0; x <= w; x++) if (wanted(x, w)) ctx.fillRect(X + x * s - thick / 2, Y - thick / 2, thick, h * s + thick);
+      for (let y = 0; y <= h; y++) if (wanted(y, h)) ctx.fillRect(X - thick / 2, Y + y * s - thick / 2, w * s + thick, thick);
+    };
+    lines(c.line, 1, () => true);
+    lines(c['line-5'], 2, (n, end) => n % 5 === 0 || n === end);
+
+    // Squares
+    ctx.lineCap = 'round';
+    marks.forEach((m, i) => {
+      const x = X + (i % w) * s, y = Y + Math.floor(i / w) * s;
+      if (m === 1) {
+        ctx.fillStyle = c.fill;
+        square(x + 2, y + 2, s - 4, s * 0.14);
+      } else if (m === 2) {
+        const a = s * 0.32;
+        ctx.strokeStyle = c.cross; ctx.lineWidth = Math.max(1.5, s * 0.07);
+        ctx.beginPath();
+        ctx.moveTo(x + a, y + a); ctx.lineTo(x + s - a, y + s - a);
+        ctx.moveTo(x + s - a, y + a); ctx.lineTo(x + a, y + s - a);
+        ctx.stroke();
+      } else if (rowDone[Math.floor(i / w)] || colDone[i % w]) {
+        // its row or column adds up, so there's nothing left to fill here
+        ctx.fillStyle = c.cross;
+        ctx.beginPath(); ctx.arc(x + s / 2, y + s / 2, Math.max(1, s * 0.05), 0, 6.3); ctx.fill();
+      }
+    });
+    if (byKeyboard && at) {
+      ctx.strokeStyle = c.accent; ctx.lineWidth = 3;
+      ctx.strokeRect(X + at.x * s + 1.5, Y + at.y * s + 1.5, s - 3, s - 3);
+    }
+  }
+  function square(x, y, size, r) {
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x, y, size, size, r); else ctx.rect(x, y, size, size);
+    ctx.fill();
+  }
+  // The finished picture. Its colours spread from the top left as `shown`
+  // goes from 0 to 1.
+  function drawPicture() {
+    const { w, h } = puzzle, { x: X, y: Y, s } = box;
+    [...puzzle.art.join('')].forEach((letter, i) => {
+      const x = i % w, y = Math.floor(i / w), px = X + x * s, py = Y + y * s;
+      const start = (x + y) / (w + h) * 0.6, a = Math.max(0, Math.min(1, (shown - start) / 0.4));
+      if (puzzle.answer[i] && a < 1) { ctx.fillStyle = colours.fill; square(px + 2 * (1 - a), py + 2 * (1 - a), s - 4 * (1 - a), 0); }
+      const colour = artColour(letter);
+      if (colour && a > 0) { ctx.globalAlpha = a; ctx.fillStyle = colour; ctx.fillRect(px, py, s, s); ctx.globalAlpha = 1; }
+    });
+  }
+
+  // ---------- Settings ----------
+  createSettings({
+    title: 'Squares',
+    onOpen(body) {
+      const section = html => {
+        const el = document.createElement('div');
+        el.className = 'gs-section'; el.innerHTML = html;
+        body.append(el);
+        return el;
+      };
+      const looks = section(`<h3 class="gs-heading">Look</h3>${[['auto', 'Match my device', 'Light or dark, whichever the device is set to'], ...Object.entries(LOOKS).map(([k, v]) => [k, v[0], v[1]])]
+        .map(([key, name, about]) => `<label class="gs-row look-row"><span class="gs-grow"><strong>${name}</strong><small>${about}</small></span><input type="radio" name="look" value="${key}"></label>`).join('')}`);
+      looks.querySelectorAll('input').forEach(i => {
+        i.checked = i.value === look;
+        i.addEventListener('change', () => setLook(i.value));
+      });
+
+      party.settings(body);
+
+      const sounds = section(`<h3 class="gs-heading">Sound</h3>
+        <label class="gs-row"><span class="gs-grow"><strong>Sounds</strong><small>Soft ticks, and a tune when you finish</small></span><input type="checkbox" role="switch" class="gs-switch"></label>`);
+      const toggle = sounds.querySelector('input');
+      toggle.checked = sound;
+      toggle.addEventListener('change', () => { sound = toggle.checked; save('sound', sound); if (sound) ensureAudio(); });
+
+      const reset = section(`<h3 class="gs-heading">Start over</h3>
+        <p class="gs-note">Clears every puzzle, including the finished ones.</p>
+        <button type="button" class="gs-button gs-danger">Clear all puzzles</button>`).querySelector('button');
+      reset.addEventListener('click', () => {
+        if (!reset.classList.contains('gs-sure')) { reset.classList.add('gs-sure'); reset.textContent = 'Sure? Press again to clear'; return; }
+        progress = {};
+        save('progress', progress);
+        reset.disabled = true;
+        reset.textContent = 'Cleared';
+        showList();
+      });
+    },
+    onClose() { (puzzle ? board : $('list')).focus({ preventScroll: true }); },
+  });
+
+  // ---------- Off we go ----------
+  showLook();
+  let open = null;
+  try { open = sessionStorage.getItem('squares:open'); } catch (_) {}
+  open = PUZZLES.find(p => p.id === open);
+  if (open) openPuzzle(open); else showList();
+</script>
+<script>
+  // Save the game on the device so it works with no signal (see sw.js and
+  // engine/sw.js). This stays in the page rather than the engine, so it still
+  // runs on a poor signal even if the engine files fail to download.
+  if ('serviceWorker' in navigator) {
+    const save = () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
+    window.addEventListener('load', save);
+    window.addEventListener('online', save);   // signal back? try again
+  }
+  // Ask the device not to clear the saved copy when it's short on space.
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+</script>
+</body>
+</html>
