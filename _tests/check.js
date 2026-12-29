@@ -6,9 +6,10 @@
 // treated as a game and checked.
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
+const nonograms = require('./nonograms');
 
 const ROOT = path.resolve(__dirname, '..');
-const PORT = 8765, BASE = `http://localhost:${PORT}`;
+const PORT = +process.env.PORT || 8765, BASE = `http://localhost:${PORT}`;
 const only = process.argv[2];
 const GAMES = fs.readdirSync(ROOT).filter(d =>
   !d.startsWith('_') && !d.startsWith('.') && d !== 'engine' && fs.existsSync(path.join(ROOT, d, 'sw.js')) &&
@@ -562,6 +563,99 @@ async function play(page) {
       await ctx.close();
     }
     engineBump = 0;
+  }
+
+  // ---------- Nonograms: fair puzzles, the three looks, and solving one ----------
+  if (GAMES.includes('nonograms')) {
+    console.log('\nnonograms: puzzles, looks and solving');
+    setSignal('fast');
+    const [ctx, page] = await fresh();
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.emulateMedia({ colorScheme: 'light' });
+    await open(page, `${BASE}/nonograms/`);
+    const puzzles = await page.evaluate(async () => (await import('./puzzles.js')).PUZZLES.map(p => ({ ...p, row: null, col: null })));
+    const unfair = puzzles.filter(p => {
+      if (p.art.some(r => r.length !== p.w)) return true;
+      try { return nonograms.solve(p).solved !== true; } catch (_) { return true; }
+    });
+    check(puzzles.length && !unfair.length, 'every puzzle can be solved without guessing', unfair.map(p => p.id).join(', ') || `${puzzles.length} puzzles`);
+    check(new Set(puzzles.map(p => p.id)).size === puzzles.length, 'every puzzle has its own id');
+
+    // Looks: follows the device, then remembers what's chosen, settings too
+    const lookNow = () => page.evaluate(() => document.documentElement.dataset.look);
+    check(await lookNow() === 'light', 'starts light on a light device');
+    await page.emulateMedia({ colorScheme: 'dark' });
+    check(await waitFor(async () => await lookNow() === 'dark', 3000), 'follows the device into the dark');
+    await page.emulateMedia({ colorScheme: 'light' });
+    await waitFor(async () => await lookNow() === 'light', 3000);
+    await page.locator('#look').click(); await page.locator('#look').click();
+    await page.reload();
+    check(await lookNow() === 'night', 'remembers the night look');
+    const holdSettings = async () => {
+      const b = await page.locator('.gs-hold').boundingBox();
+      await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+      await page.mouse.down(); await page.waitForTimeout(3400); await page.mouse.up();
+    };
+    await holdSettings();
+    const panel = await page.evaluate(() => getComputedStyle(document.querySelector('.gs-panel')).backgroundColor);
+    check(panel === 'rgb(0, 0, 0)', 'the settings are dark too, even on a light device', panel);
+    check(await page.locator('.gs-range').count() === 0, 'the party setting is just a switch');
+    await page.getByRole('button', { name: 'Done' }).click();
+
+    // Play one from the keyboard: undo, check, carry on after a reload, solve
+    const solveIt = async (p, from = 0) => {
+      for (let i = from; i < p.answer.length; i++) {
+        if (p.answer[i]) await page.keyboard.press(' ');
+        await page.keyboard.press('ArrowRight');
+        if (i % p.w === p.w - 1) await page.keyboard.press('ArrowDown');
+      }
+    };
+    const kept = () => page.evaluate(() => JSON.parse(localStorage.getItem('nonograms:progress') || '{}'));
+    const brightest = () => page.evaluate(() => {   // how bright the brightest part of the board is
+      const c = document.getElementById('board'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      let most = 0;
+      for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) most = Math.max(most, 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]);
+      return Math.round(most);
+    });
+    const [heart, house] = puzzles;
+    await page.locator(`[data-id="${heart.id}"]`).click();
+    await page.keyboard.press('ArrowRight');           // marks the first square
+    await page.keyboard.press(' ');                    // a mistake: it's empty
+    check((await kept()).heart.marks[0] === '1', 'filling a square is saved straight away');
+    await page.locator('#undo').click();
+    check((await kept()).heart.marks[0] === '0', 'undo takes it back');
+    await page.locator('#board').focus();
+    await page.keyboard.press(' ');
+    await page.locator('#check').click();
+    check((await kept()).heart.marks[0] === '0' && /1 mistake/.test(await page.locator('#toast').textContent()), 'check rubs out a mistake');
+    await page.locator('#board').focus();
+    await page.keyboard.press('ArrowRight'); await page.keyboard.press(' ');
+    await page.reload();
+    check(await page.locator('#play').isVisible() && (await kept()).heart.marks[1] === '1', 'goes back to the same puzzle after a reload');
+    await page.keyboard.press('ArrowRight');           // back to the first square
+    await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight');
+    await solveIt(heart, 2);
+    check((await kept()).heart.solved && await page.locator('#name').innerText().then(t => t.startsWith('Heart')), 'solving it shows the picture and its name');
+    await page.waitForTimeout(100);
+    const early = await brightest();
+    await page.waitForTimeout(700);
+    const later = await brightest();
+    check(early > 0 && Math.max(early, later) < 160, 'the party has nothing glaring in it at night', `brightest ${Math.max(early, later)} of 255`);
+
+    // Next puzzle, solved by sliding a finger (well, a mouse) along the rows
+    await page.locator('#next').click();
+    check((await page.locator('#name').innerText()).startsWith('Puzzle 2'), 'next puzzle opens the next one');
+    await page.waitForTimeout(200);
+    const [gx, gy, size] = (await page.locator('#board').getAttribute('data-grid')).split(' ').map(Number);
+    const px = x => gx + (x + 0.5) * size, py = y => gy + (y + 0.5) * size;
+    for (let y = 0; y < house.h; y++) {
+      const row = house.answer.slice(y * house.w, (y + 1) * house.w), a = row.indexOf(1), b = row.lastIndexOf(1);
+      await page.mouse.move(px(a), py(y)); await page.mouse.down(); await page.mouse.move(px(b), py(y)); await page.mouse.up();
+    }
+    check(!!(await kept()).house?.solved, 'sliding along a row fills it');
+    check(!errors.length, 'no errors along the way', errors.slice(0, 3).join('; '));
+    await ctx.close();
   }
 
   await browser.close();

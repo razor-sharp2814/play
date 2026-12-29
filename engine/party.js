@@ -22,6 +22,16 @@
 //   party.settings(body);         // add the party settings to the grown-ups'
 //                                 // settings (see engine/settings.js)
 //
+// A game can also choose the moment itself, rather than counting up to it
+// (Nonograms parties when a puzzle is solved). It needs no counter:
+//
+//   const party = createParty({ goal: null, when: 'when you solve a puzzle', ... });
+//   party.start();                // party now (false if it's switched off)
+//   party.stop();                 // end it early, e.g. when moving on
+//
+// Its settings are then just the switch. `when` finishes the sentence under
+// it: "Music and fun when you solve a puzzle".
+//
 // Grown-ups can switch the party off, or change how many it takes (10, 20,
 // 40 or 80). That's saved on the device for each game. While it's off, the
 // counter is hidden and nothing is counted.
@@ -33,14 +43,19 @@ const GOALS = [10, 20, 40, 80];   // the choices in the settings
 
 export function createParty(options = {}) {
   const o = {
-    goal: 20,              // how many to count before a party
+    goal: 20,              // how many to count before a party (null: the game calls start())
+    when: '',              // says when it happens, for the settings (only with goal: null)
     length: 3,             // seconds
-    fanfareVolume: 0.15,
+    fanfareVolume: 0.15,   // or a function returning one. 0 is silent
     onStart() {}, onUpdate() {}, onEnd() {},
     ...options,
   };
   // How the "Party!" text looks. y and size are fractions of the screen
   // height. fill can be a colour, or fill(ctx, fontSize, t) returning one.
+  // stroke and flash can be functions too, for games whose colours change, and
+  // an empty flash means no flash.
+  const counting = o.goal !== null;
+  const value = v => (typeof v === 'function' ? v() : v);
   const text = {
     y: 0.14, size: 0.14, stroke: '#1b1b3a', fill: '#ffffff', flash: '255,255,255',
     ...options.text,
@@ -59,7 +74,7 @@ export function createParty(options = {}) {
   if (!GOALS.includes(choice.goal)) choice.goal = GOALS.includes(o.goal) ? o.goal : 20;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(choice)); } catch (_) {} };
   function apply() {
-    o.goal = choice.goal;
+    if (counting) o.goal = choice.goal;
     if (counterEl) counterEl.hidden = !choice.on;
     count = 0;
     showCount();
@@ -78,7 +93,8 @@ export function createParty(options = {}) {
     active = true; t = 0;
     if (counterEl) counterEl.classList.add('party');
     o.onStart();
-    fanfare(o.fanfareVolume);
+    const volume = value(o.fanfareVolume);
+    if (volume) fanfare(volume);
     if (navigator.vibrate) navigator.vibrate([40, 60, 40, 60, 80]);
   }
 
@@ -93,7 +109,7 @@ export function createParty(options = {}) {
   // Count one. Returns false (and counts nothing) during a party, or when the
   // party is switched off.
   function add() {
-    if (active || !choice.on) return false;
+    if (active || !choice.on || !counting) return false;
     count++;
     showCount();
     if (count >= o.goal) start();
@@ -123,15 +139,16 @@ export function createParty(options = {}) {
     ctx.font = `900 ${fs}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
-    ctx.lineWidth = fs * 0.12; ctx.strokeStyle = text.stroke;
+    ctx.lineWidth = fs * 0.12; ctx.strokeStyle = value(text.stroke);
     ctx.strokeText('Party!', 0, 0);
     ctx.fillStyle = typeof text.fill === 'function' ? text.fill(ctx, fs, t) : text.fill;
     ctx.fillText('Party!', 0, 0);
     ctx.restore();
 
     // one soft flash as the party starts
-    if (t < 0.35) {
-      ctx.fillStyle = `rgba(${text.flash},${0.35 * (1 - t / 0.35)})`;
+    const flash = value(text.flash);
+    if (t < 0.35 && flash) {
+      ctx.fillStyle = `rgba(${flash},${0.35 * (1 - t / 0.35)})`;
       ctx.fillRect(0, 0, W, H);
     }
   }
@@ -145,24 +162,25 @@ export function createParty(options = {}) {
     section.innerHTML = `
       <h3 class="gs-heading">Party</h3>
       <label class="gs-row">
-        <span class="gs-grow"><strong>Party mode</strong><small>Music and fun after a number of ${things}</small></span>
+        <span class="gs-grow"><strong>Party mode</strong><small>Music and fun ${counting ? `after a number of ${things}` : o.when}</small></span>
         <input type="checkbox" role="switch" class="gs-switch">
-      </label>
+      </label>${!counting ? '' : `
       <div class="gs-row gs-stack">
         <label class="gs-grow" for="gs-party-goal"><strong>${things[0].toUpperCase() + things.slice(1)} for a party</strong></label>
         <input id="gs-party-goal" type="range" class="gs-range" min="0" max="${GOALS.length - 1}" step="1">
         <div class="gs-ticks" aria-hidden="true">${GOALS.map(g => `<span>${g}</span>`).join('')}</div>
-      </div>`;
+      </div>`}`;
     const toggle = section.querySelector('.gs-switch'), slider = section.querySelector('.gs-range');
     const show = () => {
       toggle.checked = choice.on;
+      if (!slider) return;
       slider.value = GOALS.indexOf(choice.goal);
       slider.disabled = !choice.on;
       slider.setAttribute('aria-valuetext', `${choice.goal} ${things}`);
       section.querySelectorAll('.gs-ticks span').forEach((s, i) => s.classList.toggle('gs-on', GOALS[i] === choice.goal));
     };
     toggle.addEventListener('change', () => { choice.on = toggle.checked; save(); apply(); show(); });
-    slider.addEventListener('input', () => { choice.goal = GOALS[+slider.value]; save(); apply(); show(); });
+    if (slider) slider.addEventListener('input', () => { choice.goal = GOALS[+slider.value]; save(); apply(); show(); });
     show();
     body.append(section);
   }
@@ -171,6 +189,8 @@ export function createParty(options = {}) {
 
   return {
     add, update, draw, settings,
+    start() { if (!choice.on) return false; start(); return true; },
+    stop() { if (active) end(); },
     get on() { return choice.on; },
     get active() { return active; },
   };
