@@ -3,7 +3,8 @@
 // (<name>.png, 192 x 192).
 // Run it from this folder with:  npm run printables   (or  npm run printables dolphin)
 //
-// Each drawing is an A4 page in millimetres (viewBox="0 0 210 297"). The
+// Each drawing is an A4 page in millimetres (viewBox="0 0 210 297"), or
+// several pages one under another with data-pages="N" (viewBox="0 0 210 N×297"). The
 // picture shows the part of it named in the drawing's data-thumb="x y w h"
 // (also in millimetres), or the whole page if it hasn't got one.
 const fs = require('fs'), path = require('path');
@@ -27,11 +28,16 @@ const FONTS = `
     const svg = fs.readFileSync(path.join(DIR, `${name}.svg`), 'utf8');
 
     // The A4 PDF
+    // A drawing of several pages is cut into one A4 page each
+    const pages = +((svg.match(/data-pages="(\d+)"/) || [])[1] || 1);
+    const sheets = Array.from({ length: pages }, (_, i) => svg
+      .replace(/viewBox="[^"]*"/, `viewBox="0 ${i * 297} 210 297"`).replace(/ width="[^"]*" height="[^"]*"/, ' width="210mm" height="297mm"'));
     await page.setContent(`<!DOCTYPE html><html><head><style>${FONTS}
       @page { size: A4; margin: 0; }
       html, body { margin: 0; }
-      svg { display: block; width: 210mm; height: 297mm; }
-    </style></head><body>${svg}</body></html>`);
+      svg { display: block; width: 210mm; height: 297mm; break-after: page; }
+      svg:last-child { break-after: auto; }
+    </style></head><body>${sheets.join('')}</body></html>`);
     await page.evaluate(() => document.fonts.ready);
     await page.pdf({ path: path.join(DIR, `${name}.pdf`), preferCSSPageSize: true, printBackground: true });
 
