@@ -654,27 +654,31 @@ async function play(page) {
     await page.locator(`[data-id="${heart.id}"]`).click();
     await page.keyboard.press('ArrowRight');           // marks the first square
     await page.keyboard.press(' ');                    // a mistake: it's empty
-    check((await kept()).heart.marks[0] === '1', 'filling a square is saved straight away');
+    const shook = await page.evaluate(() => document.getElementById('board').classList.contains('shake'));
+    check((await kept()).heart.marks[0] === '3' && shook, 'filling a square that should be empty shakes, and crosses it in red');
+    await page.keyboard.press(' ');
+    check((await kept()).heart.marks[0] === '3' && await page.locator('#undo').isDisabled(), 'and the red cross stays, with nothing to undo');
+    await page.keyboard.press('ArrowRight'); await page.keyboard.press(' ');
+    check((await kept()).heart.marks[1] === '1', 'filling a square is saved straight away');
     await page.locator('#undo').click();
-    check((await kept()).heart.marks[0] === '0', 'undo takes it back');
+    check((await kept()).heart.marks[1] === '0', 'undo takes it back');
     await page.locator('#board').focus();
     await page.keyboard.press(' ');
-    const plainColour = () => page.evaluate(() => {   // the middle of the first square
+    const colourAt = () => page.evaluate(() => {   // the middle of the second square
       const c = document.getElementById('board'), [x, y, s] = c.dataset.grid.split(' ').map(Number), k = c.height / innerHeight;
-      return [...c.getContext('2d').getImageData(Math.round((x + s / 2) * k), Math.round((y + s / 2) * k), 1, 1).data].slice(0, 3).join();
+      return [...c.getContext('2d').getImageData(Math.round((x + s * 1.5) * k), Math.round((y + s / 2) * k), 1, 1).data].slice(0, 3).join();
     });
     check(await page.locator('#colour').getAttribute('aria-pressed') === 'false', 'squares are in one colour to start with');
-    const before = await plainColour();
+    const before = await colourAt();
     await page.locator('#colour').click();
     await page.waitForTimeout(100);
     check(await page.locator('#colour').getAttribute('aria-pressed') === 'true' && await page.evaluate(() => localStorage.getItem('squares:colour')) === 'true',
       'the colour button switches to colour, and is remembered');
-    check(await plainColour() === before, 'a square that shouldn\'t be filled stays plain in colour', before);
+    const after = await colourAt();
+    check(after !== before, 'a filled square shows the picture\'s colour', `${before} to ${after}`);
     await page.locator('#colour').click();
     check(await page.locator('#colour').getAttribute('aria-pressed') === 'false', 'and back to one colour');
-    await page.locator('#undo').click();
     await page.locator('#board').focus();
-    await page.keyboard.press('ArrowRight'); await page.keyboard.press(' ');
     await page.reload();
     check(await page.locator('#play').isVisible() && (await kept()).heart.marks[1] === '1', 'goes back to the same puzzle after a reload');
     await page.keyboard.press('ArrowRight');           // back to the first square

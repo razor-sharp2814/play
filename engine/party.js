@@ -30,8 +30,8 @@
 //   party.stop();                 // end it early, e.g. when moving on
 //
 // Its settings are then just the switch. Any game can change the words too:
-// text.words is what's shown on screen, and heading, label and about are for
-// the switch in the settings.
+// text.words is what's shown on screen (or a function that gives it), and
+// heading, label and about are for the switch in the settings.
 //
 // Grown-ups can switch the party off, or change how many it takes (10, 20,
 // 40 or 80). That's saved on the device for each game. While it's off, the
@@ -140,14 +140,15 @@ export function createParty(options = {}) {
     const setFont = () => { ctx.font = `900 ${fs}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`; };
     setFont();
     // longer words shrink to fit the screen
-    const wide = ctx.measureText(text.words).width;
+    const words = value(text.words);
+    const wide = ctx.measureText(words).width;
     if (wide > W * 0.84) { fs *= W * 0.84 / wide; setFont(); }
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
     ctx.lineWidth = fs * 0.12; ctx.strokeStyle = value(text.stroke);
-    ctx.strokeText(text.words, 0, 0);
+    ctx.strokeText(words, 0, 0);
     ctx.fillStyle = typeof text.fill === 'function' ? text.fill(ctx, fs, t) : text.fill;
-    ctx.fillText(text.words, 0, 0);
+    ctx.fillText(words, 0, 0);
     ctx.restore();
 
     // one soft flash as the party starts

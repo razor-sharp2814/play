@@ -1688,7 +1688,7 @@ export function runs(line) {
 
 // Which numbers in a clue have clearly been found, so they can fade on their
 // own before the whole line is done. `marks` is the line as played: 0 nothing,
-// 1 filled, 2 crossed. A run of filled squares only counts once it's closed
+// 1 filled, 2 crossed (3 crossed by the game, which counts the same). A run of filled squares only counts once it's closed
 // off, with a cross or the edge of the grid on both sides, and only when it's
 // clear which number it is: either it's in order from one end of the line
 // (with nothing left blank before it), or no other number in the clue is the
@@ -1702,7 +1702,7 @@ export function found(clue, marks) {
     if (marks[i] !== 1 || (i && marks[i - 1] === 1)) continue;
     let end = i;
     while (end < marks.length && marks[end] === 1) end++;
-    if ((i === 0 || marks[i - 1] === 2) && (end === marks.length || marks[end] === 2)) closed.push([i, end - i]);
+    if ((i === 0 || marks[i - 1] >= 2) && (end === marks.length || marks[end] >= 2)) closed.push([i, end - i]);
   }
   // in order from each end, stopping at the first blank square
   const fromEnd = (cells, order) => {

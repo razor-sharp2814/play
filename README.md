@@ -50,7 +50,8 @@ Picture puzzles, also called nonograms. The numbers say how many squares in each
 - Each size starts with one puzzle open, called "Next puzzle", and finishing it opens the next. A puzzle's name shows once it's solved.
 - Choose **Fill** or **Cross**, then tap a square or slide along a line. With a mouse, the right button crosses. On a keyboard: arrow keys, Space to fill, X to cross, U to undo.
 - A proper dark mode: soft greys, with no glare and nothing pure white. The button next to the settings switches between light and dark. It matches the device until it's changed, and switching back to the device's own look goes back to matching it. The settings, finished pictures and party all follow the look too.
-- **Colour** shows filled squares in the picture's colours, or all in one colour (the default). A square that shouldn't be filled stays plain, so colour mode also shows up mistakes.
+- **Colour** shows filled squares in the picture's colours, or all in one colour (the default).
+- Filling a square that should be empty doesn't fill it: the board gives a little shake (unless the device is set to reduce motion) and the square gets a red cross, which stays.
 - A number fades on its own once its block is closed off (by crosses or the edge) and it's clear which number it is.
 - Solve a puzzle and it's "Complete!", with the confetti and fanfare from Buttons (a bit softer in the dark). It can be switched off in the settings, and so can the sounds.
 - Puzzles are saved on the device as you go, so you can stop halfway through.
@@ -65,9 +66,13 @@ Pages to print, listed under Printables on the listings page.
 
 The dolphin from Dolphins, leaping over the sea, as black and white line art to colour in. An A4 PDF: `printables/dolphin.pdf`.
 
+### Squares colouring pages
+
+All 150 pictures from Squares, drawn in squares to colour in, with a strong line wherever the colour changes. 17 A4 pages in one PDF: `printables/squares.pdf`. The drawing (`printables/squares.svg`) is made from `squares/puzzles.js` by `_tests/squares-colouring.js`, which `npm run printables` runs first, so after changing the puzzles just remake the printables.
+
 ### Making a printable
 
-Each printable is drawn as an A4 page in `printables/<name>.svg`, measured in millimetres (`viewBox="0 0 210 297"`). Its `data-thumb="x y w h"` says which square part of the page to show on the listings page. To make (or remake) the PDF and that picture after changing a drawing:
+Each printable is drawn as an A4 page in `printables/<name>.svg`, measured in millimetres (`viewBox="0 0 210 297"`). For more than one page, stack them one under another and say how many with `data-pages="N"`. Its `data-thumb="x y w h"` says which square part of the page to show on the listings page. To make (or remake) the PDF and that picture after changing a drawing:
 
 ```
 cd _tests

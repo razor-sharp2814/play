@@ -5,7 +5,7 @@
   "scripts": {
     "test": "node check.js",
     "previews": "node previews.js",
-    "printables": "node printables.js"
+    "printables": "node squares-colouring.js && node printables.js"
   },
   "devDependencies": {
     "playwright": "1.56.1"

@@ -212,7 +212,13 @@
   /* ---------- Playing ----------
      The board is drawn on the canvas, in the gap (#space) between the bars. */
   #board { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
-  #board:focus-visible { outline: none; }   /* the keyboard's square is marked on the board instead */
+  #board:focus-visible { outline: none; }
+  /* a little shake when a square that should be empty is filled */
+  #board.shake { animation: shake 0.32s ease-in-out; }
+  @keyframes shake {
+    20% { transform: translateX(-6px); } 40% { transform: translateX(5px); }
+    60% { transform: translateX(-4px); } 80% { transform: translateX(2px); }
+  }   /* the keyboard's square is marked on the board instead */
   #play {
     position: fixed; inset: 0; pointer-events: none;
     display: grid; grid-template: auto 1fr auto / 1fr;
@@ -348,7 +354,7 @@
     const root = document.documentElement, now = lookNow();
     root.dataset.look = now;
     const css = getComputedStyle(root);
-    colours = Object.fromEntries(['page', 'card', 'text', 'line', 'line-5', 'fill', 'cross', 'done', 'guide', 'accent', 'art-r', 'art-g', 'art-b']
+    colours = Object.fromEntries(['page', 'card', 'text', 'line', 'line-5', 'fill', 'cross', 'done', 'guide', 'accent', 'danger', 'art-r', 'art-g', 'art-b']
       .map(n => [n, css.getPropertyValue(`--${n}`).trim()]));
     root.style.background = colours.page;
     document.querySelector('meta[name="theme-color"]').content = colours.page;
@@ -471,7 +477,7 @@
     goal: null, length: LENGTH,
     fanfareVolume: () => (sound ? 0.16 : 0),
     heading: 'Finishing a puzzle', label: 'Celebrate', about: 'Confetti and music when a picture is complete',
-    text: { words: 'Complete!', fill: () => colours.accent, stroke: () => colours.page, flash: () => (isDark() ? '' : '255,255,255') },
+    text: { words: () => (puzzle ? `${puzzle.name}!` : 'Complete!'), fill: () => colours.accent, stroke: () => colours.page, flash: () => (isDark() ? '' : '255,255,255') },
     onStart() {
       nextBurst = 0;
       for (let i = 0; i < 6; i++) burst(innerWidth * (0.1 + Math.random() * 0.8), innerHeight * (0.1 + Math.random() * 0.5));
@@ -510,7 +516,7 @@
 
   // ---------- Playing ----------
   let puzzle = null;      // the puzzle being played, or null on the list
-  let marks = [];         // for each square: 0 nothing, 1 filled, 2 crossed
+  let marks = [];         // for each square: 0 nothing, 1 filled, 2 crossed, 3 crossed by the game
   let finished = false;   // showing the finished picture
   let shown = 1;          // how far the picture has appeared, 0 to 1
   let tool = 1;           // what a tap does: 1 fill, 2 cross
@@ -633,9 +639,24 @@
   function paint(x, y) {
     const i = y * puzzle.w + x;
     if (marks[i] !== stroke.from) return;
+    if (stroke.to === 1 && !puzzle.answer[i]) return wrong(i);
     change(stroke.step, i, stroke.to);
     tick(stroke.to);
   }
+  // Filling a square that should be empty: the board gives a little shake and
+  // the square gets a red cross instead. It stays (it can't be rubbed out or
+  // undone), as it's now known to be empty.
+  function wrong(i) {
+    marks[i] = 3;
+    note(150, 0, 0.18, 0.07);
+    if (navigator.vibrate) try { navigator.vibrate(40); } catch (_) {}
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      board.classList.remove('shake');
+      void board.offsetWidth;   // so the shake starts again
+      board.classList.add('shake');
+    }
+  }
+  board.addEventListener('animationend', () => board.classList.remove('shake'));
   board.addEventListener('pointerdown', ev => {
     if (finished || stroke) return;                   // one finger at a time
     if (ev.pointerType === 'mouse' && ev.button === 1) return;
@@ -643,6 +664,7 @@
     if (!sq.inside) return;
     try { board.setPointerCapture(ev.pointerId); } catch (_) {}
     const from = marks[sq.y * puzzle.w + sq.x];
+    if (from === 3) return;                           // the game's own crosses stay
     stroke = { id: ev.pointerId, start: sq, last: sq, along: null, from, to: from ? 0 : ev.button === 2 ? 2 : tool, step: [] };
     byKeyboard = false;
     at = sq;
@@ -706,13 +728,14 @@
     const i = at.y * puzzle.w + at.x;
     if (value) {
       const step = [];
-      change(step, i, marks[i] ? 0 : value);
       if (sound) ensureAudio();
-      tick(marks[i]);
+      if (marks[i] === 3) { /* the game's own crosses stay */ }
+      else if (!marks[i] && value === 1 && !puzzle.answer[i]) wrong(i);
+      else { change(step, i, marks[i] ? 0 : value); tick(marks[i]); }
       finishStep(step);
       if (finished) return;
     }
-    $('hear').textContent = `Row ${at.y + 1}, column ${at.x + 1}, ${['empty', 'filled', 'crossed'][marks[i]]}. Row clue ${puzzle.rowClues[at.y].join(' ')}, column clue ${puzzle.colClues[at.x].join(' ')}`;
+    $('hear').textContent = `Row ${at.y + 1}, column ${at.x + 1}, ${['empty', 'filled', 'crossed', 'should be empty, so crossed in red'][marks[i]]}. Row clue ${puzzle.rowClues[at.y].join(' ')}, column clue ${puzzle.colClues[at.x].join(' ')}`;
     redraw();
   });
 
@@ -809,9 +832,9 @@
       if (m === 1) {
         ctx.fillStyle = (inColour && puzzle.answer[i] && artColour(puzzle.art[Math.floor(i / w)][i % w])) || c.fill;
         square(x + 2, y + 2, s - 4, s * 0.14);
-      } else if (m === 2) {
+      } else if (m === 2 || m === 3) {
         const a = s * 0.32;
-        ctx.strokeStyle = c.cross; ctx.lineWidth = Math.max(1.5, s * 0.07);
+        ctx.strokeStyle = m === 3 ? c.danger : c.cross; ctx.lineWidth = Math.max(1.5, s * 0.07);
         ctx.beginPath();
         ctx.moveTo(x + a, y + a); ctx.lineTo(x + s - a, y + s - a);
         ctx.moveTo(x + s - a, y + a); ctx.lineTo(x + a, y + s - a);
