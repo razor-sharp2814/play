@@ -9,5 +9,5 @@ importScripts('../engine/sw.js');
 
 saveForOffline({
   name: 'pictures',
-  version: 3,
+  version: 4,
 });

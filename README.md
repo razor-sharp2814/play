@@ -53,7 +53,8 @@ Picture puzzles, also called nonograms. The numbers say how many squares in each
 - **Colour** shows filled squares in the picture's colours, or all in one colour (the default).
 - Filling a square that should be empty doesn't fill it: the board gives a little shake (unless the device is set to reduce motion) and the square gets a red cross, which stays.
 - A number fades on its own once its block is closed off (by crosses or the edge) and it's clear which number it is.
-- Solve a puzzle and it's "Complete!", with the confetti and fanfare from Buttons (a bit softer in the dark). It can be switched off in the settings, and so can the sounds.
+- Solve a puzzle and its name appears, with a little confetti and a quiet fanfare. It can be switched off in the settings, and so can the sounds.
+- Placing a square or cross makes a tiny tap. Phones that can also buzz gently for a wrong square, and when a puzzle is finished.
 - Puzzles are saved on the device as you go, so you can stop halfway through.
 
 The puzzles are drawn as letters in `squares/puzzles.js`, which explains how to add one.
@@ -107,7 +108,7 @@ Most devices can lock themselves to one app, so little fingers can't swipe out o
 
 Each game has its own folder, with everything that's special to it. The parts every game shares live in `engine/`:
 
-- `engine/core.js`: a sharp, full-screen canvas, and locking the screen down so little fingers can't zoom, scroll or select.
+- `engine/core.js`: a sharp, full-screen canvas, and locking the screen down so little fingers can't zoom, scroll or select. It also looks after going back: Android's back swipe or button (or Escape on a keyboard) closes the settings, or goes back a screen, rather than leaving the game. A game with screens of its own, like Squares and Pictures, tells it about each one with `onBack()`. From a game's first screen, Back leaves the game as normal.
 - `engine/audio.js`: sound made from scratch (no sound files), with helpers for notes, noise and the party fanfare.
 - `engine/party.js`: the counter in the top left, and the party when it reaches 20. Each game adds its own fun to the party. Grown-ups can switch it off or change the number (10, 20, 40 or 80) in the settings, saved for each game on that device: a game adds this with `party.settings(body)`. A game can also start the party itself, at a moment of its choosing, with no counter (Squares does, when a puzzle is solved). It's optional: a game without a counter or party (like Pictures) just doesn't use it.
 - `engine/taps.js`: turning a palm, a fist or a handful of fingers landing together into one tap, so smashing the screen doesn't count ten times.

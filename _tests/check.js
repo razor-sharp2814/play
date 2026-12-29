@@ -273,6 +273,27 @@ async function play(page) {
     setSignal('fast');
     await ctx.close();
 
+    // Going back (Android's back swipe): closes the settings and stays in the
+    // game. Chrome treats Escape on a keyboard as the same thing. Opened with a
+    // finger this time, which mustn't press Done as it lifts.
+    ctx = await browser.newContext({ viewport: { width: 400, height: 800 }, hasTouch: true, isMobile: true });
+    ctx.setDefaultTimeout(15000);
+    page = await ctx.newPage();
+    setSignal('fast');
+    await open(page, url);
+    await page.waitForTimeout(500);
+    const cog = await page.locator('.gs-hold').boundingBox();
+    const finger = await ctx.newCDPSession(page);
+    await finger.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: cog.x + cog.width / 2, y: cog.y + cog.height / 2 }] });
+    await page.waitForSelector('.gs-panel:not([hidden])', { timeout: 6000 }).catch(() => {});
+    await finger.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForTimeout(300);
+    const wasOpen = await page.locator('.gs-panel').isVisible();
+    await page.keyboard.press('Escape');
+    check(wasOpen, 'the settings stay open when the finger lifts');
+    check(wasOpen && !(await page.locator('.gs-panel').isVisible()) && page.url() === url, 'going back closes the settings');
+    await ctx.close();
+
     // Party settings (games with a counter): on, at 20, to start with. Set to
     // 10 it parties after 10; switched off, the counter goes and nothing
     // counts, and that's remembered next time
@@ -478,6 +499,9 @@ async function play(page) {
     await page.getByRole('button', { name: 'New album' }).click();
     await page.locator('.gs-panel input[type=file]').setInputFiles([images[1]]);
     await page.waitForFunction(() => document.querySelectorAll('.pic-grid button').length === 1, null, { timeout: 10000 }).catch(() => {});
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(500);
+    check(await visible('.gs-panel') && await page.getByRole('button', { name: 'New album' }).isVisible(), "going back from an album's settings goes to the list of albums");
     await page.getByRole('button', { name: 'Done' }).click();
     await page.waitForTimeout(500);
     check(await visible('#viewer') && await visible('#home'), 'stays on the same pictures, now with an albums button');
@@ -487,6 +511,9 @@ async function play(page) {
     await page.locator('.album').last().click();
     await page.waitForTimeout(500);
     check(await visible('#viewer') && (await onScreen()).shown, 'choosing an album shows its pictures');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(300);
+    check(await visible('#albums'), 'going back from the pictures goes to the albums');
 
     check(!errors.length, 'no script errors', errors.slice(0, 3).join('; '));
     await ctx.close();
@@ -689,8 +716,13 @@ async function play(page) {
     await page.evaluate(() => {
       const make = AudioContext.prototype.createOscillator;
       window.__notes = 0;
+      Object.defineProperty(navigator, 'vibrate', { value: p => { window.__buzz = String(p); return true; }, configurable: true });
       AudioContext.prototype.createOscillator = function () { window.__notes++; return make.call(this); };
     });
+    // the square before: rub it out, cross it, rub that out, then fill it again
+    for (const k of ['ArrowLeft', ' ', 'x', 'x', ' ', 'ArrowRight']) await page.keyboard.press(k);
+    check(await page.evaluate(() => window.__buzz) === undefined, "placing a square or cross doesn't buzz");
+    await page.evaluate(() => { window.__notes = 0; });
     await solveIt(heart, 2);
     check((await kept()).heart.solved && await page.locator('#name').innerText().then(t => t.startsWith('Heart')), 'solving it shows the picture and its name');
     await page.waitForTimeout(100);
@@ -703,6 +735,7 @@ async function play(page) {
       return d.some((v, i) => i % 4 === 3 && v > 0);
     });
     check(below, 'solving it throws confetti');
+    check(await page.evaluate(() => window.__buzz) === '12,90,12', 'and buzzes gently');
     // a tick for each square, then the 6 notes of the fanfare
     const filled = heart.answer.filter((v, i) => v && i >= 2).length, notes = await page.evaluate(() => window.__notes);
     check(notes === filled + 6, 'and plays the fanfare', `${notes} notes, ${filled} from filling squares`);
@@ -720,6 +753,36 @@ async function play(page) {
       await page.mouse.move(px(a), py(y)); await page.mouse.down(); await page.mouse.move(px(b), py(y)); await page.mouse.up();
     }
     check(!!(await kept()).house?.solved, 'sliding along a row fills it');
+
+    // Going back: one screen at a time, settings then puzzle then the list
+    const inPuzzle = () => page.locator('#play').isVisible(), inSettings = () => page.locator('.gs-panel').isVisible();
+    await page.locator('#next').click();
+    await holdSettings();
+    const opened = await inPuzzle() && await inSettings();
+    await page.keyboard.press('Escape');
+    check(opened && await inPuzzle() && !(await inSettings()), 'going back from the settings goes to the puzzle');
+    await page.keyboard.press('Escape');
+    check(!(await inPuzzle()) && await page.locator('#list').isVisible(), 'and going back again goes to the list');
+
+    // A back swipe that starts on the board: the device cancels the touch
+    await page.locator('.tile:not(:disabled)').last().click();
+    await page.waitForTimeout(200);
+    await page.mouse.move(2, 400);   // off the board
+    await page.waitForTimeout(100);
+    const swiped = await page.evaluate(() => {
+      const board = document.getElementById('board'), [x, y, s] = board.dataset.grid.split(' ').map(Number);
+      const seen = () => { const c = board.getContext('2d'), k = board.height / innerHeight; return c.getImageData(x * k, y * k, s * 5 * k, s * 5 * k).data.join(); };
+      const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const touch = (type, col) => board.dispatchEvent(new PointerEvent(type, { pointerId: 50, pointerType: 'touch', clientX: x + (col + 0.5) * s, clientY: y + s / 2, bubbles: true }));
+      return (async () => {
+        const before = seen();
+        touch('pointerdown', 4); touch('pointermove', 1); await frame();
+        const during = seen();
+        touch('pointercancel', 1); await frame();
+        return during !== before && seen() === before;
+      })();
+    });
+    check(swiped, "a back swipe over the board doesn't mark any squares");
     check(!errors.length, 'no errors along the way', errors.slice(0, 3).join('; '));
     await ctx.close();
   }
