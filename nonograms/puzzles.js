@@ -11,7 +11,7 @@
 //   cd _tests && npm test nonograms
 
 // Mid-tones, so they show up on a white page and on a black one. The game
-// dims them to suit the dark looks.
+// dims them a little in the dark.
 export const INKS = {
   R: '#d9534f', O: '#e08a3c', Y: '#e3b341', G: '#4fa36a', B: '#4f86c6', P: '#8e6cc9',
   K: '#d977a8', N: '#9a6a48', T: '#d2a679', S: '#7b8494', W: '#c9ccd6',

@@ -48,7 +48,7 @@ Picture puzzles. The numbers say how many squares in each row and column are fil
 
 - 16 puzzles to start with: 4 warm-ups (5 × 5), 7 small (10 × 10) and 5 bigger (15 × 15). They can all be solved by logic, with no guessing.
 - Choose **Fill** or **Cross**, then tap a square or slide along a line. With a mouse, the right button crosses. On a keyboard: arrow keys, Space to fill, X to cross, U to undo.
-- Three looks: light, dark (soft greys, no glare) and night (black and dim amber, with very little blue light). The button next to the settings changes it, and to start with it matches the device. The settings, finished pictures and party all follow the look too.
+- A proper dark mode: soft greys, with no glare and nothing pure white. The button next to the settings switches between light and dark, and to start with it matches the device. The settings, finished pictures and party all follow the look too.
 - **Check** rubs out any mistakes. Nothing points them out unless asked.
 - Solve a puzzle for a party, with confetti in the colours of the picture. It can be switched off in the settings, and so can the sounds.
 - Puzzles are saved on the device as you go, so you can stop halfway through.

@@ -565,7 +565,7 @@ async function play(page) {
     engineBump = 0;
   }
 
-  // ---------- Nonograms: fair puzzles, the three looks, and solving one ----------
+  // ---------- Nonograms: fair puzzles, light and dark, and solving one ----------
   if (GAMES.includes('nonograms')) {
     console.log('\nnonograms: puzzles, looks and solving');
     setSignal('fast');
@@ -589,9 +589,9 @@ async function play(page) {
     check(await waitFor(async () => await lookNow() === 'dark', 3000), 'follows the device into the dark');
     await page.emulateMedia({ colorScheme: 'light' });
     await waitFor(async () => await lookNow() === 'light', 3000);
-    await page.locator('#look').click(); await page.locator('#look').click();
+    await page.locator('#look').click();
     await page.reload();
-    check(await lookNow() === 'night', 'remembers the night look');
+    check(await lookNow() === 'dark', 'remembers dark, even on a light device');
     const holdSettings = async () => {
       const b = await page.locator('.gs-hold').boundingBox();
       await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
@@ -599,7 +599,7 @@ async function play(page) {
     };
     await holdSettings();
     const panel = await page.evaluate(() => getComputedStyle(document.querySelector('.gs-panel')).backgroundColor);
-    check(panel === 'rgb(0, 0, 0)', 'the settings are dark too, even on a light device', panel);
+    check(panel === 'rgb(23, 22, 28)', 'the settings are dark too, even on a light device', panel);
     check(await page.locator('.gs-range').count() === 0, 'the party setting is just a switch');
     await page.getByRole('button', { name: 'Done' }).click();
 
@@ -641,7 +641,7 @@ async function play(page) {
     const early = await brightest();
     await page.waitForTimeout(700);
     const later = await brightest();
-    check(early > 0 && Math.max(early, later) < 160, 'the party has nothing glaring in it at night', `brightest ${Math.max(early, later)} of 255`);
+    check(early > 0 && Math.max(early, later) < 200, 'the party has nothing glaring in it in the dark', `brightest ${Math.max(early, later)} of 255`);
 
     // Next puzzle, solved by sliding a finger (well, a mouse) along the rows
     await page.locator('#next').click();

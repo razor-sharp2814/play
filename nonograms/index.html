@@ -8,7 +8,7 @@
 <title>Nonograms</title>
 <!-- Link previews (Slack, WhatsApp, Messages and so on). Make the picture
      with: cd _tests && npm run previews -->
-<meta name="description" content="Find the hidden picture using the numbers. 16 picture puzzles, with a proper dark mode and a dim amber look for playing in bed.">
+<meta name="description" content="Find the hidden picture using the numbers. 16 picture puzzles, with a proper dark mode for playing at night.">
 <meta name="author" content="Kerri Sharp">
 <link rel="canonical" href="https://play.razorsharp.digital/nonograms/">
 <meta property="og:site_name" content="Games made by Razor Sharp">
@@ -37,7 +37,7 @@
       "@type": "VideoGame",
       "@id": "https://play.razorsharp.digital/nonograms/#game",
       "name": "Nonograms",
-      "description": "Find the hidden picture using the numbers. 16 picture puzzles, with a proper dark mode and a dim amber look for playing in bed.",
+      "description": "Find the hidden picture using the numbers. 16 picture puzzles, with a proper dark mode for playing at night.",
       "url": "https://play.razorsharp.digital/nonograms/",
       "image": "https://play.razorsharp.digital/nonograms/icon-512.png",
       "applicationCategory": "GameApplication",
@@ -113,19 +113,18 @@
   (function () {
     var look = 'auto', root = document.documentElement;
     try { look = localStorage.getItem('nonograms:look') || 'auto'; } catch (_) {}
-    if (['light', 'dark', 'night'].indexOf(look) < 0) look = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    if (['light', 'dark'].indexOf(look) < 0) look = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     root.dataset.look = look;
-    root.style.background = { light: '#faf5ff', dark: '#17161c', night: '#000000' }[look];
+    root.style.background = { light: '#faf5ff', dark: '#17161c' }[look];
   })();
 </script>
 <link rel="stylesheet" href="../engine/engine.css">
 <style>
-  /* ---------- The three looks ----------
-     Each one is drawn on purpose, not a light page turned inside out.
+  /* ---------- The two looks ----------
+     Dark is drawn on purpose, not a light page turned inside out.
      The game board, the pages and the settings all use these colours.
        light: for daytime
-       dark:  soft greys, with nothing pure white and nothing glaring
-       night: black and dim amber, with hardly any blue light, for bed */
+       dark:  soft greys, with nothing pure white and nothing glaring */
   :root[data-look="light"] {
     color-scheme: light;
     --page: #faf5ff; --dots: #e9d5ff; --card: #ffffff; --edge: #d3cadf;
@@ -145,16 +144,6 @@
     --accent: #6cc3a0; --on-accent: #14201b;
     --danger: #e58a84;
     --art-r: 0.84; --art-g: 0.84; --art-b: 0.86;
-  }
-  :root[data-look="night"] {
-    color-scheme: dark;
-    --page: #000000; --dots: #000000; --card: #0d0805; --edge: #38261a;
-    --text: #bd8f63; --soft: #96704d;
-    --line: #2a1c12; --line-5: #644630;
-    --fill: #a3662f; --cross: #78573b; --done: #73543a; --guide: #1c110a;
-    --accent: #b5763c; --on-accent: #140a03;
-    --danger: #cf6a48;
-    --art-r: 0.72; --art-g: 0.56; --art-b: 0.38;
   }
 
   body { background: var(--page); color: var(--text); font: 600 18px/1.4 Raleway, system-ui, sans-serif; font-variant-numeric: lining-nums; }
@@ -325,11 +314,10 @@
     return typeof m === 'string' && m.length === p.w * p.h ? [...m].map(Number) : null;
   };
 
-  // ---------- Looks: light, dark and night ----------
+  // ---------- Looks: light and dark ----------
   const LOOKS = {
     light: ['Light', 'For daytime', '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/>'],
     dark: ['Dark', 'Soft greys, with no glare', '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>'],
-    night: ['Night', 'Black and dim amber, with very little blue light', '<path d="M17 15A7 7 0 0 1 9 6.5a7 7 0 1 0 8 8.5z"/><path d="M15 4h5l-5 6h5"/>'],
   };
   const deviceDark = matchMedia('(prefers-color-scheme: dark)');
   // Kept as plain text, as the script at the top of the page reads it too
@@ -357,7 +345,7 @@
   }
   deviceDark.addEventListener('change', () => { if (look === 'auto') showLook(); });
   $('look').addEventListener('click', () => {
-    const all = Object.keys(LOOKS), next = all[(all.indexOf(lookNow()) + 1) % all.length];
+    const next = lookNow() === 'dark' ? 'light' : 'dark';
     setLook(next);
     toast(LOOKS[next][0]);
   });
@@ -427,7 +415,7 @@
   // Confetti in the colours of the picture, dimmed to suit the look. In the
   // dark there's no flash and nothing white, and it's quieter.
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const isDark = () => lookNow() !== 'light';
+  const isDark = () => lookNow() === 'dark';
   let confetti = [];
   function throwConfetti(n, x, y, burst) {
     if (calm.matches) return;
