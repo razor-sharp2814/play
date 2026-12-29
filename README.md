@@ -107,7 +107,7 @@ Most devices can lock themselves to one app, so little fingers can't swipe out o
 
 Each game has its own folder, with everything that's special to it. The parts every game shares live in `engine/`:
 
-- `engine/core.js`: a sharp, full-screen canvas, and locking the screen down so little fingers can't zoom, scroll or select.
+- `engine/core.js`: a sharp, full-screen canvas, locking the screen down so little fingers can't zoom, scroll or select, and the splash: the game's icon and name for a second and a half when it's opened, on a background made from the icon's own colours, which then fades away (or goes straight away with a tap). It doesn't show again when the game reloads itself.
 - `engine/audio.js`: sound made from scratch (no sound files), with helpers for notes, noise and the party fanfare.
 - `engine/party.js`: the counter in the top left, and the party when it reaches 20. Each game adds its own fun to the party. Grown-ups can switch it off or change the number (10, 20, 40 or 80) in the settings, saved for each game on that device: a game adds this with `party.settings(body)`. A game can also start the party itself, at a moment of its choosing, with no counter (Squares does, when a puzzle is solved). It's optional: a game without a counter or party (like Pictures) just doesn't use it.
 - `engine/taps.js`: turning a palm, a fist or a handful of fingers landing together into one tap, so smashing the screen doesn't count ten times.

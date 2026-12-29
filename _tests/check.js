@@ -110,9 +110,12 @@ async function play(page) {
 (async () => {
   await new Promise(r => server.listen(PORT, r));
   const browser = await chromium.launch({ channel: 'chrome' });
-  const fresh = async () => {
+  // A new device. The splash is skipped (as if already seen), so the checks
+  // can start tapping straight away, apart from where it's being checked.
+  const fresh = async ({ splash = false } = {}) => {
     const ctx = await browser.newContext({ viewport: { width: 400, height: 800 } });
     ctx.setDefaultTimeout(15000);   // a stuck step fails rather than hanging
+    if (!splash) await ctx.addInitScript(names => { try { names.forEach(n => sessionStorage.setItem(`splash:${n}`, '1')); } catch (_) {} }, GAMES);
     return [ctx, await ctx.newPage()];
   };
 
@@ -136,8 +139,22 @@ async function play(page) {
       check(png.readUInt32BE(16) === 1200 && png.readUInt32BE(20) === 630, 'link preview picture is 1200 x 630');
     }
 
+    // The splash: the game's name for a moment when it's opened, then gone,
+    // and not again when it reloads itself
+    let [ctx, page] = await fresh({ splash: true });
+    setSignal('fast');
+    await open(page, url);
+    const title = await page.title();
+    const shown = await page.locator('#splash').isVisible() && (await page.locator('#splash').innerText()).trim() === title;
+    await page.waitForTimeout(2300);
+    const gone = !(await page.locator('#splash').count());
+    await page.reload();
+    const notAgain = !(await page.locator('#splash').count());
+    check(shown && gone && notAgain, 'shows its name when opened, which then fades, and not on a reload', `${shown} ${gone} ${notAgain}`);
+    await ctx.close();
+
     // Plays properly with a good signal
-    let [ctx, page] = await fresh();
+    [ctx, page] = await fresh();
     setSignal('fast');
     await open(page, url);
     const problems = await play(page);
